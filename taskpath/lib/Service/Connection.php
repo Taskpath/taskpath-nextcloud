@@ -13,7 +13,9 @@ use OCP\Security\ICrypto;
  * whose intake folder it is, and which folders. One connection per instance.
  */
 class Connection {
-	public const DEFAULT_URL = 'https://taskpath.eu';
+	public const DEFAULT_URL = 'https://app.taskpath.eu';
+	/** The default before 0.8.0, where installs connected until then stay. */
+	public const PREVIOUS_DEFAULT_URL = 'https://taskpath.eu';
 
 	public function __construct(
 		private IAppConfig $config,
@@ -76,7 +78,25 @@ class Connection {
 		$this->config->setValueString(Application::APP_ID, 'intake_path', $intakePath);
 	}
 
+	/**
+	 * On upgrade: an install connected before the default address changed, that
+	 * never chose an address itself, keeps the one it connected to. Marked, so
+	 * disconnecting clears it and connecting again uses the new default.
+	 */
+	public function keepPreviousDefault(): bool {
+		if (!$this->config->hasKey(Application::APP_ID, 'token') || $this->config->hasKey(Application::APP_ID, 'url')) {
+			return false;
+		}
+		$this->config->setValueString(Application::APP_ID, 'url', self::PREVIOUS_DEFAULT_URL);
+		$this->config->setValueBool(Application::APP_ID, 'url_kept', true);
+		return true;
+	}
+
 	public function forget(): void {
+		if ($this->config->getValueBool(Application::APP_ID, 'url_kept')) {
+			$this->config->deleteKey(Application::APP_ID, 'url');
+			$this->config->deleteKey(Application::APP_ID, 'url_kept');
+		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
 			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
