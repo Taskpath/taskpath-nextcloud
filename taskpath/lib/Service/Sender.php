@@ -71,30 +71,58 @@ class Sender {
 	}
 
 	private function sendWaiting(int $now): int {
+		try {
+			$waiting = $this->waiting($now);
+		} catch (\Exception $e) {
+			// Taskpath unreachable while working out what's waiting: an outage, so back off.
+			$wait = $this->pace->failed(time(), null);
+			$this->logger->warning('Taskpath: couldn\'t ask what is waiting, trying again in ' . $wait . ' s: ' . $e->getMessage(), ['app' => 'taskpath']);
+			return 0;
+		}
 		$sent = 0;
+		$laterInRow = 0;
 		$begun = time();
-		foreach ($this->waiting($now) as ['file' => $file, 'status' => $status]) {
+		foreach ($waiting as ['file' => $file, 'status' => $status]) {
 			if (time() - $begun > self::RUN_SECONDS) {
 				break;
 			}
+			$fileId = $file->getId();
 			if ($status === 'failed') {
-				$this->pace->markRetried($file->getId());
+				$this->pace->markRetried($fileId);
 			}
 			try {
-				$this->uploader->send($file->getId());
+				$filing = $this->uploader->send($fileId);
 				$this->pace->succeeded();
+				$this->pace->answered($fileId);
+				if (($filing['status'] ?? null) === 'failed') {
+					// Taskpath's answer is final: it couldn't read this file at all.
+					$this->pace->markRetried($fileId);
+				}
+				$laterInRow = 0;
 				$sent++;
 			} catch (TaskpathException $e) {
-				if (in_array($e->status, [400, 413], true)) {
+				$code = $e->status;
+				if (in_array($code, [400, 413], true)) {
 					// This version will never be accepted; the others can still go.
-					$this->pace->giveUp($file->getId(), $file->getEtag());
-					$this->logger->warning('Taskpath: not sent, Taskpath refused it (' . $e->status . ')', ['app' => 'taskpath']);
+					$this->pace->giveUp($fileId, $file->getEtag());
+					$this->logger->warning('Taskpath: not sent, Taskpath refused it (' . $code . ')', ['app' => 'taskpath']);
 					continue;
 				}
-				if ($e->status !== 401) {
-					$wait = $this->pace->failed(time(), $e->retryAfter);
-					$this->logger->info('Taskpath: not read now (' . $e->status . '), trying again in ' . $wait . ' s', ['app' => 'taskpath']);
+				if ($code === 401) {
+					break;
 				}
+				if ($code >= 500 && ++$laterInRow < 2) {
+					// Not read now. This one goes to the back; the next may well be read.
+					$count = $this->pace->later($fileId, $now);
+					$this->logger->info('Taskpath: not read now (' . $code . '), ' . $count . ' time(s) in a row; going on with the next document', ['app' => 'taskpath']);
+					continue;
+				}
+				if ($code >= 500) {
+					$this->pace->later($fileId, $now);
+				}
+				// Refused for the workspace (402), or "later" twice in a row: wait for everything.
+				$wait = $this->pace->failed(time(), $e->retryAfter);
+				$this->logger->info('Taskpath: not read now (' . $code . '), trying again in ' . $wait . ' s', ['app' => 'taskpath']);
 				break;
 			} catch (\Exception $e) {
 				$wait = $this->pace->failed(time(), null);
@@ -119,7 +147,9 @@ class Sender {
 		}
 		$files = array_values(array_filter($intake->getDirectoryListing(),
 			fn ($node) => $node instanceof File && preg_match(self::SKIP, $node->getName()) !== 1));
-		usort($files, fn (File $a, File $b) => $a->getMTime() <=> $b->getMTime());
+		// Oldest first, but a document Taskpath couldn't read now goes to the back.
+		usort($files, fn (File $a, File $b) => [$this->pace->laterCount($a->getId()) > 0, $a->getMTime()]
+			<=> [$this->pace->laterCount($b->getId()) > 0, $b->getMTime()]);
 		if ($files === []) {
 			return [];
 		}
@@ -131,7 +161,7 @@ class Sender {
 		$lookups = 0;
 		$waiting = [];
 		foreach ($files as $file) {
-			if ($this->pace->gaveUp($file->getId(), $file->getEtag())) {
+			if ($this->pace->gaveUp($file->getId(), $file->getEtag()) || $this->pace->heldBack($file->getId(), $now)) {
 				continue;
 			}
 			$key = (string)$file->getId();

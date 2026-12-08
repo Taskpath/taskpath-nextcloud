@@ -21,8 +21,9 @@ use Psr\Log\NullLogger;
 
 /**
  * The background job's sending (0052 §1): the intake folder is the queue, one
- * document at a time, oldest first, and a "later" stops the run until the
- * pace allows the next.
+ * document at a time, oldest first. A "later" for one document sends it to the
+ * back; "later" twice in a row, or Taskpath unreachable, stops the run until
+ * the pace allows the next.
  */
 class SenderTest extends TestCase {
 	use AppConfigStub;
@@ -37,11 +38,17 @@ class SenderTest extends TestCase {
 	private array $filings = [];
 	/** @var list<int> */
 	private array $sent = [];
+	private bool $unreachable = false;
 
 	protected function setUp(): void {
 		$this->pace = new Pace($this->appConfig($this), fn (int $min, int $max): int => 0);
 		$this->client = $this->createMock(TaskpathClient::class);
-		$this->client->method('recentFilings')->willReturnCallback(fn () => $this->filings);
+		$this->client->method('recentFilings')->willReturnCallback(function () {
+			if ($this->unreachable) {
+				throw new \RuntimeException('cURL error 7: Failed to connect');
+			}
+			return $this->filings;
+		});
 		$this->uploader = $this->createMock(Uploader::class);
 		$this->locks = $this->createMock(ILockingProvider::class);
 	}
@@ -91,15 +98,79 @@ class SenderTest extends TestCase {
 		$this->assertSame([1, 3], $this->sent);
 	}
 
-	public function testALaterStopsTheRunAndSetsThePace(): void {
-		$this->file(1, 'a.pdf', 100);
+	public function testOneDocumentReadLaterDoesNotHoldUpTheOthers(): void {
+		$this->file(1, 'broken.pdf', 100);
 		$this->file(2, 'b.pdf', 200);
+		$this->file(3, 'c.pdf', 300);
 		$this->client->method('filingForFile')->willReturn(null);
 		$this->sends(fn () => throw new TaskpathException('not_read_now', 503, 60));
 
+		$this->assertSame(2, $this->sender()->run(1000));
+		$this->assertSame([1, 2, 3], $this->sent);
+		$this->assertSame(0, $this->pace->notBefore());
+		$this->assertSame(1, $this->pace->laterCount(1));
+	}
+
+	public function testADocumentReadLaterGoesToTheBack(): void {
+		$this->file(1, 'broken.pdf', 100);
+		$this->file(2, 'b.pdf', 200);
+		$this->client->method('filingForFile')->willReturn(null);
+		$this->pace->later(1, 1000);
+		$this->sends();
+
+		$this->sender()->run(1000);
+		$this->assertSame([2, 1], $this->sent);
+		$this->assertSame(0, $this->pace->laterCount(1), 'answered: its own wait is over');
+	}
+
+	public function testLaterAgainAndAgainADocumentWaitsItsOwnBackOff(): void {
+		$this->file(1, 'broken.pdf', 100);
+		$this->file(2, 'b.pdf', 200);
+		$this->client->method('filingForFile')->willReturn(null);
+		for ($i = 0; $i < Pace::LATER_SKIP; $i++) {
+			$this->pace->later(1, 1000);
+		}
+		$this->sends();
+
+		$this->assertSame(1, $this->sender()->run(1000));
+		$this->assertSame([2], $this->sent);
+		$this->assertTrue($this->pace->heldBack(1, 1000));
+		$this->assertFalse($this->pace->heldBack(1, 1000 + Pace::MAX_WAIT));
+	}
+
+	public function testLaterTwiceInARowWaitsForEverything(): void {
+		$this->file(1, 'a.pdf', 100);
+		$this->file(2, 'b.pdf', 200);
+		$this->file(3, 'c.pdf', 300);
+		$this->client->method('filingForFile')->willReturn(null);
+		$down = fn () => throw new TaskpathException('not_read_now', 503, 60);
+		$this->sends($down, $down);
+
 		$this->assertSame(0, $this->sender()->run(1000));
-		$this->assertSame([1], $this->sent, 'one at a time: the next waits for the pace');
+		$this->assertSame([1, 2], $this->sent);
 		$this->assertGreaterThanOrEqual(time() + 60, $this->pace->notBefore());
+	}
+
+	public function testTaskpathUnreachableBacksOffInsteadOfFailing(): void {
+		$this->file(1, 'a.pdf', 100);
+		$this->unreachable = true;
+		$this->sends();
+
+		$this->assertSame(0, $this->sender()->run(1000));
+		$this->assertSame([], $this->sent);
+		$this->assertSame(1, $this->pace->failures());
+		$this->assertGreaterThan(0, $this->pace->notBefore());
+	}
+
+	public function testAFileTaskpathCouldNotReadAtAllIsNotSentAgain(): void {
+		$this->file(1, 'broken.pdf', 100);
+		$this->client->method('filingForFile')->willReturn(null);
+		$this->sends(fn () => ['status' => 'failed']);
+
+		$this->assertSame(1, $this->sender()->run(1000));
+		$this->filings = [['file_id' => 1, 'status' => 'failed']];
+		$this->assertSame(0, $this->sender()->run(1000));
+		$this->assertSame([1], $this->sent);
 	}
 
 	public function testNothingIsSentBeforeThePaceAllows(): void {

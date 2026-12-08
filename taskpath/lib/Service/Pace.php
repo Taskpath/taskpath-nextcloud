@@ -19,6 +19,8 @@ class Pace {
 	public const MAX_WAIT = 3600;
 	/** How long to keep using the old route after Taskpath said it has no v2. */
 	public const V1_FOR = 86400;
+	/** After this many "later"s in a row, a document waits its own back-off. */
+	public const LATER_SKIP = 3;
 	private const KEEP = 500;
 
 	/** @var \Closure(int, int): int */
@@ -81,6 +83,60 @@ class Pace {
 
 	public function connectionChecked(int $now): void {
 		$this->config->setValueInt(Application::APP_ID, 'connection_checked', $now);
+	}
+
+	/**
+	 * Taskpath answered "later" for this one document. It goes to the back of
+	 * the queue; after LATER_SKIP of those in a row it also waits its own
+	 * back-off, so one document Taskpath can't read now doesn't hold up the
+	 * others. Returns how many "later"s in a row it has had.
+	 */
+	public function later(int $fileId, int $now): int {
+		$waits = $this->waits();
+		$count = ($waits[(string)$fileId][0] ?? 0) + 1;
+		$until = 0;
+		if ($count >= self::LATER_SKIP) {
+			$base = min(self::MAX_WAIT, self::MIN_WAIT << min($count - self::LATER_SKIP, 12));
+			$until = $now + min(self::MAX_WAIT, $base + ($this->random)(0, intdiv($base, 2)));
+		}
+		unset($waits[(string)$fileId]);
+		$waits[(string)$fileId] = [$count, $until];
+		$this->config->setValueString(Application::APP_ID, 'send_later', json_encode(array_slice($waits, -self::KEEP, null, true)));
+		return $count;
+	}
+
+	/** How many "later"s in a row this document has had. */
+	public function laterCount(int $fileId): int {
+		return $this->waits()[(string)$fileId][0] ?? 0;
+	}
+
+	/** Still waiting out its own back-off. */
+	public function heldBack(int $fileId, int $now): bool {
+		return $now < ($this->waits()[(string)$fileId][1] ?? 0);
+	}
+
+	/** Taskpath answered for this document: its own back-off is over. */
+	public function answered(int $fileId): void {
+		$waits = $this->waits();
+		if (array_key_exists((string)$fileId, $waits)) {
+			unset($waits[(string)$fileId]);
+			$this->config->setValueString(Application::APP_ID, 'send_later', json_encode($waits));
+		}
+	}
+
+	/** @return array<string, array{0: int, 1: int}> */
+	private function waits(): array {
+		$waits = json_decode($this->config->getValueString(Application::APP_ID, 'send_later', '{}'), true);
+		if (!is_array($waits)) {
+			return [];
+		}
+		$clean = [];
+		foreach ($waits as $id => $wait) {
+			if (is_array($wait) && count($wait) === 2) {
+				$clean[(string)$id] = [(int)$wait[0], (int)$wait[1]];
+			}
+		}
+		return $clean;
 	}
 
 	/** A version Taskpath refused for good (too large, incomplete): not sent again. */
