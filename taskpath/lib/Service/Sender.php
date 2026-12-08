@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Taskpath\Service;
+
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\IRootFolder;
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Sends the documents in the intake folder that Taskpath hasn't read yet, one
+ * at a time, from a background job (0052 §1). Taskpath keeps nothing it can't
+ * read now, so the intake folder is the queue: whatever is still there without
+ * a filing is sent again on a later run, paced by Pace.
+ */
+class Sender {
+	/** In-progress uploads and system files. */
+	public const SKIP = '/^\.|\.part$|\.tmp$|~$|\.crdownload$/i';
+	/** A run stops starting new documents after this long; the next run goes on. */
+	public const RUN_SECONDS = 240;
+	/** Documents not among the recent filings are looked up one by one, at most this many per run. */
+	private const LOOKUPS = 20;
+	private const LOCK = 'taskpath/send-documents';
+
+	public function __construct(
+		private Connection $connection,
+		private TaskpathClient $client,
+		private Uploader $uploader,
+		private Pace $pace,
+		private IRootFolder $root,
+		private ILockingProvider $locks,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	/** How many documents were sent. */
+	public function run(?int $now = null): int {
+		$now ??= time();
+		if (!$this->connection->isReady() || $now < $this->pace->notBefore()) {
+			return 0;
+		}
+		try {
+			// One document in flight per Nextcloud, also across jobs.
+			$this->locks->acquireLock(self::LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		} catch (LockedException) {
+			return 0;
+		}
+		try {
+			return $this->sendWaiting($now);
+		} finally {
+			$this->locks->releaseLock(self::LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		}
+	}
+
+	private function sendWaiting(int $now): int {
+		$sent = 0;
+		$begun = time();
+		foreach ($this->waiting($now) as ['file' => $file, 'status' => $status]) {
+			if (time() - $begun > self::RUN_SECONDS) {
+				break;
+			}
+			if ($status === 'failed') {
+				$this->pace->markRetried($file->getId());
+			}
+			try {
+				$this->uploader->send($file->getId());
+				$this->pace->succeeded();
+				$sent++;
+			} catch (TaskpathException $e) {
+				if (in_array($e->status, [400, 413], true)) {
+					// This version will never be accepted; the others can still go.
+					$this->pace->giveUp($file->getId(), $file->getEtag());
+					$this->logger->warning('Taskpath: not sent, Taskpath refused it (' . $e->status . ')', ['app' => 'taskpath']);
+					continue;
+				}
+				if ($e->status !== 401) {
+					$wait = $this->pace->failed(time(), $e->retryAfter);
+					$this->logger->info('Taskpath: not read now (' . $e->status . '), trying again in ' . $wait . ' s', ['app' => 'taskpath']);
+				}
+				break;
+			} catch (\Exception $e) {
+				$wait = $this->pace->failed(time(), null);
+				$this->logger->warning('Taskpath: sending failed, trying again in ' . $wait . ' s: ' . $e->getMessage(), ['app' => 'taskpath']);
+				break;
+			}
+		}
+		return $sent;
+	}
+
+	/**
+	 * The intake folder's documents that Taskpath has no filing for, oldest
+	 * first: never seen, back in the folder after being filed (another
+	 * version), or not read on the old route (sent once more).
+	 *
+	 * @return list<array{file: File, status: ?string}>
+	 */
+	public function waiting(int $now): array {
+		$intake = $this->intake();
+		if ($intake === null) {
+			return [];
+		}
+		$files = array_values(array_filter($intake->getDirectoryListing(),
+			fn ($node) => $node instanceof File && preg_match(self::SKIP, $node->getName()) !== 1));
+		usort($files, fn (File $a, File $b) => $a->getMTime() <=> $b->getMTime());
+		if ($files === []) {
+			return [];
+		}
+
+		$recent = [];
+		foreach ($this->client->recentFilings() as $filing) {
+			$recent[(string)$filing['file_id']] ??= $filing; // newest first
+		}
+		$lookups = 0;
+		$waiting = [];
+		foreach ($files as $file) {
+			if ($this->pace->gaveUp($file->getId(), $file->getEtag())) {
+				continue;
+			}
+			$key = (string)$file->getId();
+			if (!array_key_exists($key, $recent)) {
+				if ($lookups++ >= self::LOOKUPS) {
+					continue;
+				}
+				$recent[$key] = $this->client->filingForFile($key);
+			}
+			$status = $recent[$key]['status'] ?? null;
+			if ($this->needsSending($status, $file, $now)) {
+				$waiting[] = ['file' => $file, 'status' => $status];
+			}
+		}
+		return $waiting;
+	}
+
+	private function needsSending(?string $status, File $file, int $now): bool {
+		return match ($status) {
+			null, 'filed' => true,
+			// Only Taskpath's reading in the request reads a failed one again.
+			'failed' => !$this->pace->onV1($now) && !$this->pace->retried($file->getId()),
+			default => false,
+		};
+	}
+
+	private function intake(): ?Folder {
+		$owner = $this->connection->owner();
+		$intakeId = $this->connection->intakeId();
+		if ($owner === null || $intakeId === null) {
+			return null;
+		}
+		$folder = $this->root->getUserFolder($owner)->getById($intakeId)[0] ?? null;
+		return $folder instanceof Folder ? $folder : null;
+	}
+}

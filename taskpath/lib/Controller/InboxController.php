@@ -12,7 +12,6 @@ use OCA\Taskpath\Service\LearnedRules;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
-use OCA\Taskpath\Service\Uploader;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -33,15 +32,12 @@ use OCP\IUserSession;
  * everyone it's shared with gets the page, each seeing what they can open.
  */
 class InboxController extends Controller {
-	/** Documents Taskpath hasn't seen yet are sent right away, a few per refresh. */
-	private const SEND_PER_REFRESH = 3;
 	private const MAX_UPLOAD = 25 * 1024 * 1024;
 
 	public function __construct(
 		IRequest $request,
 		private Connection $connection,
 		private TaskpathClient $client,
-		private Uploader $uploader,
 		private ArchiveFinder $finder,
 		private LearnedRules $rules,
 		private Syncer $syncer,
@@ -123,22 +119,16 @@ class InboxController extends Controller {
 			}
 
 			$documents = [];
-			$sent = 0;
 			foreach ($intake->getDirectoryListing() as $node) {
 				if (!$node instanceof File || str_starts_with($node->getName(), '.')) {
 					continue;
 				}
 				$filing = $byFile[(string)$node->getId()] ?? null;
-				if ($filing === null || in_array($filing['status'], ['filed'], true)) {
-					// Not seen yet (or seen before as another version): send it now
-					// rather than waiting for the background job.
-					if ($sent < self::SEND_PER_REFRESH) {
-						$filing = $this->uploader->upload($node->getId());
-						$sent++;
-					} else {
-						$filing = null;
-					}
+				if ($filing !== null && $filing['status'] === 'filed') {
+					// Back in the intake folder after being filed: another version, to be read.
+					$filing = null;
 				}
+				// No filing yet: the background job sends it (0052 §1); the page shows it as being read.
 				if ($filing !== null && in_array($filing['status'], ['proposed', 'needs_look'], true)) {
 					$filing['can_decide'] = $this->access->canDecide($uid, $filing);
 				}
@@ -179,7 +169,7 @@ class InboxController extends Controller {
 		});
 	}
 
-	/** A document dropped on the page: put it in the intake folder and send it at once. */
+	/** A document dropped on the page: put it in the intake folder; the background job sends it. */
 	#[NoAdminRequired]
 	public function upload(): DataResponse {
 		return $this->guarded(function () {
@@ -196,7 +186,7 @@ class InboxController extends Controller {
 			}
 			$name = $this->freeName($intake, basename((string)$upload['name']));
 			$file = $intake->newFile($name, fopen($upload['tmp_name'], 'r'));
-			return ['file_id' => $file->getId(), 'name' => $file->getName(), 'filing' => $this->uploader->upload($file->getId())];
+			return ['file_id' => $file->getId(), 'name' => $file->getName(), 'filing' => null];
 		});
 	}
 

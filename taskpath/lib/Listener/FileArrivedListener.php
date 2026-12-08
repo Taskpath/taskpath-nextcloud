@@ -7,6 +7,7 @@ namespace OCA\Taskpath\Listener;
 use OCA\Taskpath\BackgroundJob\UploadFile;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\Filer;
+use OCA\Taskpath\Service\Sender;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -16,16 +17,13 @@ use OCP\Files\File;
 use OCP\IUserSession;
 
 /**
- * Queues a document for Taskpath when it lands in the intake folder (uploaded,
- * synced, or moved in). The upload itself happens in a background job, so the
- * person's upload is never slowed down.
+ * Notes who put a document in the intake folder (uploaded, synced, or moved in)
+ * and nudges the background job that sends it to Taskpath, so the person's
+ * upload is never slowed down.
  *
  * @template-implements IEventListener<Event>
  */
 class FileArrivedListener implements IEventListener {
-	/** In-progress uploads and system files. */
-	private const SKIP = '/^\.|\.part$|\.tmp$|~$|\.crdownload$/i';
-
 	public function __construct(
 		private Connection $connection,
 		private IJobList $jobs,
@@ -40,7 +38,7 @@ class FileArrivedListener implements IEventListener {
 			$event instanceof NodeRenamedEvent => $event->getTarget(),
 			default => null,
 		};
-		if (!$node instanceof File || !$this->connection->isReady() || preg_match(self::SKIP, $node->getName())) {
+		if (!$node instanceof File || !$this->connection->isReady() || preg_match(Sender::SKIP, $node->getName())) {
 			return;
 		}
 		try {
@@ -58,6 +56,7 @@ class FileArrivedListener implements IEventListener {
 		if (($uid = $this->session->getUser()?->getUID()) !== null) {
 			$this->connection->rememberDropper($node->getId(), $uid);
 		}
-		$this->jobs->add(UploadFile::class, ['file_id' => $node->getId()]);
+		// One nudge for whatever is waiting; a second document joins the same one.
+		$this->jobs->add(UploadFile::class, []);
 	}
 }

@@ -103,7 +103,12 @@
 		}
 
 		showIntake(filing) {
-			if (!filing || filing.status === 'pending' || filing.status === 'processing') {
+			if (!filing) {
+				// Sent by the background job, within a few minutes.
+				this.render(el('p', { class: 'taskpath-hint taskpath-busy' }, t('Being read…')))
+				return this.poll(10000)
+			}
+			if (filing.status === 'pending' || filing.status === 'processing') {
 				this.render(el('p', { class: 'taskpath-hint taskpath-busy' }, t('Reading the document…')))
 				return this.poll()
 			}

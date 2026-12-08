@@ -10,10 +10,10 @@
 - **Autonomy is earned, per kind of document.** After a run of approvals nobody changed, the archive's owner can let Taskpath file that kind by itself. It still checks each document and asks when anything is unusual; one undo turns it off.
 - **Everything is on record.** Who dropped a document, who approved it, and why it was filed by itself, with the checks that passed.
 
-**What leaves your Nextcloud:** the documents put in the intake folder (read, then deleted by Taskpath) and the names of folders and files in the archive you choose. Nothing else. Taskpath has no access to your Nextcloud; this app does the filing. Processed in the EU.
+**What leaves your Nextcloud:** the documents put in the intake folder (read while this server waits; Taskpath keeps no copy) and the names of folders and files in the archive you choose. Nothing else. Taskpath has no access to your Nextcloud; this app does the filing. Processed in the EU.
 
 Requires a Taskpath workspace: connecting creates one in two steps. Free to start, no card needed.]]></description>
-    <version>0.8.0</version>
+    <version>0.9.0</version>
     <licence>agpl</licence>
     <author homepage="https://taskpath.eu">Taskpath</author>
     <namespace>Taskpath</namespace>
@@ -37,6 +37,7 @@ Requires a Taskpath workspace: connecting creates one in two steps. Free to star
     <background-jobs>
         <job>OCA\Taskpath\BackgroundJob\Sync</job>
         <job>OCA\Taskpath\BackgroundJob\Snapshot</job>
+        <job>OCA\Taskpath\BackgroundJob\SendDocuments</job>
     </background-jobs>
     <settings>
         <admin>OCA\Taskpath\Settings\Admin</admin>
