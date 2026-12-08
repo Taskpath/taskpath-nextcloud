@@ -15,9 +15,12 @@
 				</p>
 			</div>
 			<div class="stats" aria-live="polite">
-				<span class="stat"><b>{{ waiting }}</b> {{ t('taskpath', 'waiting for you') }}</span>
-				<span class="stat stat--auto"><b>{{ autoToday }}</b> {{ t('taskpath', 'automatic today') }}</span>
-				<span class="stat"><b>{{ filedToday }}</b> {{ t('taskpath', 'filed today') }}</span>
+				<template v-if="loaded">
+					<span class="stat"><b>{{ waiting }}</b> {{ t('taskpath', 'waiting for you') }}</span>
+					<span class="stat stat--auto"><b>{{ autoToday }}</b> {{ t('taskpath', 'automatic today') }}</span>
+					<span class="stat"><b>{{ filedToday }}</b> {{ t('taskpath', 'filed today') }}</span>
+				</template>
+				<span v-else class="stat muted">{{ t('taskpath', 'Loading…') }}</span>
 			</div>
 		</header>
 
@@ -129,7 +132,7 @@ async function refresh() {
 function schedule() {
 	clearTimeout(timer)
 	const busy = documents.value.some((d) => ['pending', 'processing'].includes(d.filing?.status)
-		|| ['approved', 'executing'].includes(d.filing.action?.state))
+		|| ['approved', 'executing'].includes(d.filing?.action?.state))
 	timer = setTimeout(refresh, busy ? 2000 : 8000)
 }
 
