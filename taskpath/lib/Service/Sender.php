@@ -50,9 +50,23 @@ class Sender {
 			return 0;
 		}
 		try {
+			$this->refreshReadUrl($now);
 			return $this->sendWaiting($now);
 		} finally {
 			$this->locks->releaseLock(self::LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		}
+	}
+
+	/** Taskpath may move reading to a host of its own; the connection says where (read_url). */
+	private function refreshReadUrl(int $now): void {
+		if (!$this->pace->connectionCheckDue($now)) {
+			return;
+		}
+		$this->pace->connectionChecked($now);
+		try {
+			$this->client->connection();
+		} catch (\Exception $e) {
+			$this->logger->info('Taskpath: could not ask where to send documents: ' . $e->getMessage(), ['app' => 'taskpath']);
 		}
 	}
 

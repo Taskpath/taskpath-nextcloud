@@ -73,6 +73,16 @@ class Pace {
 		return $now < $this->config->getValueInt(Application::APP_ID, 'v1_until', 0);
 	}
 
+	/** Where to send readings is asked again once a day, also when nobody opens the page. */
+	public function connectionCheckDue(int $now): bool {
+		$checked = $this->config->getValueInt(Application::APP_ID, 'connection_checked', 0);
+		return $checked === 0 || $now >= $checked + self::V1_FOR;
+	}
+
+	public function connectionChecked(int $now): void {
+		$this->config->setValueInt(Application::APP_ID, 'connection_checked', $now);
+	}
+
 	/** A version Taskpath refused for good (too large, incomplete): not sent again. */
 	public function giveUp(int $fileId, string $etag): void {
 		$this->remember('unsendable', $fileId . ':' . $etag);

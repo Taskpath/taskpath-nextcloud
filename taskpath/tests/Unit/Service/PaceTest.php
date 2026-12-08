@@ -69,4 +69,12 @@ class PaceTest extends TestCase {
 		$pace->markRetried(7);
 		$this->assertTrue($pace->retried(7));
 	}
+
+	public function testAsksWhereToSendReadingsOnceADay(): void {
+		$pace = $this->pace();
+		$this->assertTrue($pace->connectionCheckDue(1000));
+		$pace->connectionChecked(1000);
+		$this->assertFalse($pace->connectionCheckDue(1000 + 86399));
+		$this->assertTrue($pace->connectionCheckDue(1000 + 86400));
+	}
 }

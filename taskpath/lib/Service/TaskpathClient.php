@@ -22,11 +22,15 @@ class TaskpathClient {
 	}
 
 	public function exchange(string $code, string $verifier): array {
-		return $this->request('POST', '/api/v1/connect/exchange', ['json' => ['code' => $code, 'code_verifier' => $verifier]], auth: false);
+		$answer = $this->request('POST', '/api/v1/connect/exchange', ['json' => ['code' => $code, 'code_verifier' => $verifier]], auth: false);
+		$this->connection->rememberReadUrl($answer['read_url'] ?? null);
+		return $answer;
 	}
 
 	public function connection(): array {
-		return $this->request('GET', '/api/v1/connection', timeout: 5);
+		$answer = $this->request('GET', '/api/v1/connection', timeout: 5);
+		$this->connection->rememberReadUrl($answer['read_url'] ?? null);
+		return $answer;
 	}
 
 	public function updateConnection(array $settings): array {
@@ -59,7 +63,7 @@ class TaskpathClient {
 			$headers['X-Taskpath-Dropped-By-Id'] = rawurlencode((string)$droppedBy['id']);
 			$headers['X-Taskpath-Dropped-By-Name'] = rawurlencode((string)$droppedBy['name']);
 		}
-		return $this->request('POST', '/api/v2/filings/read', ['body' => $content], timeout: 120, headers: $headers);
+		return $this->request('POST', '/api/v2/filings/read', ['body' => $content], timeout: 120, headers: $headers, url: $this->connection->readUrl());
 	}
 
 	/**
@@ -159,7 +163,8 @@ class TaskpathClient {
 		return 'Taskpath-Nextcloud/' . $this->apps->getAppVersion(Application::APP_ID);
 	}
 
-	private function request(string $method, string $path, array $options = [], bool $auth = true, int $timeout = 20, array $headers = []): array {
+	/** `$url` replaces server URL + path, for a route Taskpath named itself (read_url). */
+	private function request(string $method, string $path, array $options = [], bool $auth = true, int $timeout = 20, array $headers = [], ?string $url = null): array {
 		$headers = array_merge($headers, ['Accept' => 'application/json', 'User-Agent' => $this->userAgent()]);
 		if ($auth) {
 			$token = $this->connection->token();
@@ -170,7 +175,7 @@ class TaskpathClient {
 		}
 		$options = array_merge($options, ['headers' => $headers, 'timeout' => $timeout, 'http_errors' => false]);
 		$client = $this->clients->newClient();
-		$url = $this->connection->serverUrl() . $path;
+		$url ??= $this->connection->serverUrl() . $path;
 		$response = match ($method) {
 			'GET' => $client->get($url, $options),
 			'POST' => $client->post($url, $options),
