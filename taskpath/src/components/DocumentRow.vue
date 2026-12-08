@@ -81,7 +81,7 @@ const facts = computed(() => Object.entries(LABELS).filter(([field]) => filing.v
 	.map(([field, label]) => ({ label: label(), value: filing.value.fields[field], quote: filing.value.evidence?.[field] })))
 
 const pill = computed(() => {
-	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Sending…') }
+	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Being read…') }
 	if (['pending', 'processing'].includes(status.value)) return { kind: 'busy', busy: true, text: t('taskpath', 'Reading…') }
 	if (['approved', 'executing'].includes(action.value.state)) return { kind: 'busy', busy: true, text: t('taskpath', 'Filing…') }
 	if (status.value === 'needs_look') return { kind: 'look', text: t('taskpath', 'Needs a look') }

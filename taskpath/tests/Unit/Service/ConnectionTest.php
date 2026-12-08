@@ -61,4 +61,34 @@ class ConnectionTest extends TestCase {
 		$this->connection->forget();
 		$this->assertSame('https://taskpath.partner.example', $this->connection->url());
 	}
+
+	public function testReadsGoWhereTaskpathSaysOverHttps(): void {
+		$this->connection->rememberReadUrl('https://read.app.taskpath.eu/api/v2/filings/read');
+		$this->assertSame('https://read.app.taskpath.eu/api/v2/filings/read', $this->connection->readUrl());
+	}
+
+	public function testWithoutAReadUrlReadsGoToTaskpathsOwnV2Route(): void {
+		$this->connection->rememberReadUrl('https://read.app.taskpath.eu/api/v2/filings/read');
+		$this->connection->rememberReadUrl(null);
+		$this->assertSame('https://app.taskpath.eu/api/v2/filings/read', $this->connection->readUrl());
+	}
+
+	public function testAPlainHttpReadUrlIsRefusedWhenTaskpathIsHttps(): void {
+		$this->connection->rememberReadUrl('http://read.app.taskpath.eu/api/v2/filings/read');
+		$this->assertSame('https://app.taskpath.eu/api/v2/filings/read', $this->connection->readUrl());
+		$this->connection->rememberReadUrl('read.app.taskpath.eu/api/v2/filings/read');
+		$this->assertSame('https://app.taskpath.eu/api/v2/filings/read', $this->connection->readUrl());
+	}
+
+	public function testPlainHttpIsFineWhenTaskpathItselfIsHttp(): void {
+		$this->stored['server_url'] = 'http://host.docker.internal:3002';
+		$this->connection->rememberReadUrl('http://host.docker.internal:3003/api/v2/filings/read');
+		$this->assertSame('http://host.docker.internal:3003/api/v2/filings/read', $this->connection->readUrl());
+	}
+
+	public function testDisconnectingForgetsTheReadUrl(): void {
+		$this->connection->rememberReadUrl('https://read.app.taskpath.eu/api/v2/filings/read');
+		$this->connection->forget();
+		$this->assertSame('https://app.taskpath.eu/api/v2/filings/read', $this->connection->readUrl());
+	}
 }

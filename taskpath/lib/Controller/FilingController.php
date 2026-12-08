@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Taskpath\Controller;
 
 use OCA\Taskpath\AppInfo\Application;
+use OCA\Taskpath\BackgroundJob\UploadFile;
 use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\AccessDenied;
 use OCA\Taskpath\Service\Connection;
@@ -12,11 +13,11 @@ use OCA\Taskpath\Service\Filer;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
-use OCA\Taskpath\Service\Uploader;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\BackgroundJob\IJobList;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
@@ -34,7 +35,7 @@ class FilingController extends Controller {
 		private TaskpathClient $client,
 		private Syncer $syncer,
 		private Filer $filer,
-		private Uploader $uploader,
+		private IJobList $jobs,
 		private Access $access,
 		private IUserSession $session,
 		private IL10N $l,
@@ -51,14 +52,16 @@ class FilingController extends Controller {
 	}
 
 	/**
-	 * Someone opened a document Taskpath hasn't seen yet (background jobs run on
-	 * cron, every few minutes): send it now instead of waiting.
+	 * Someone opened a document Taskpath hasn't seen yet: nudge the background
+	 * job that sends it (0052 §1). The page and the sidebar never send documents
+	 * themselves, so the pace stays the job's.
 	 */
 	#[NoAdminRequired]
 	public function pick(int $fileId): DataResponse {
 		return $this->guarded(function () use ($fileId) {
 			$this->ensure($this->access->canRead($this->uid(), $fileId), $this->l->t('You can\'t open this document'));
-			return ['filing' => $this->uploader->upload($fileId)];
+			$this->jobs->add(UploadFile::class, []);
+			return ['filing' => null];
 		});
 	}
 

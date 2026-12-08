@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Taskpath\Tests\Unit\Service;
+
+use OCA\Taskpath\Service\Connection;
+use OCA\Taskpath\Service\TaskpathClient;
+use OCA\Taskpath\Service\TaskpathException;
+use OCP\App\IAppManager;
+use OCP\Http\Client\IClient;
+use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
+use PHPUnit\Framework\TestCase;
+
+/** Reading a document in the request (0052 §1): what goes over the wire. */
+class TaskpathClientTest extends TestCase {
+	/** @var array{url: string, options: array} */
+	private array $posted = ['url' => '', 'options' => []];
+
+	private Connection&\PHPUnit\Framework\MockObject\MockObject $connection;
+
+	private function client(int $status, string $body, array $responseHeaders = []): TaskpathClient {
+		$response = $this->createMock(IResponse::class);
+		$response->method('getStatusCode')->willReturn($status);
+		$response->method('getBody')->willReturn($body);
+		$response->method('getHeader')->willReturnCallback(fn (string $key): string => $responseHeaders[$key] ?? '');
+		$http = $this->createMock(IClient::class);
+		$http->method('post')->willReturnCallback(function (string $url, array $options) use ($response) {
+			$this->posted = ['url' => $url, 'options' => $options];
+			return $response;
+		});
+		$http->method('get')->willReturn($response);
+		$clients = $this->createMock(IClientService::class);
+		$clients->method('newClient')->willReturn($http);
+		$connection = $this->connection = $this->createMock(Connection::class);
+		$connection->method('token')->willReturn('secret');
+		$connection->method('serverUrl')->willReturn('https://app.taskpath.eu');
+		$connection->method('readUrl')->willReturn('https://read.app.taskpath.eu/api/v2/filings/read');
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('getAppVersion')->with('taskpath')->willReturn('0.9.0');
+		return new TaskpathClient($clients, $connection, $apps);
+	}
+
+	public function testSendsTheDocumentAsTheBodyWithWhatWeKnowInHeaders(): void {
+		$filing = $this->client(200, '{"id":5,"status":"proposed"}')
+			->read('42', 'etag1', 'Intake/Factuur mei+juni.pdf', 'PDF-BYTES', 'application/pdf', ['id' => 'anna', 'name' => 'Anna de Vries']);
+
+		$this->assertSame(['id' => 5, 'status' => 'proposed'], $filing);
+		$this->assertSame('https://read.app.taskpath.eu/api/v2/filings/read', $this->posted['url'], 'where the connection says, with the same token');
+		$options = $this->posted['options'];
+		$this->assertSame('PDF-BYTES', $options['body']);
+		$this->assertSame(120, $options['timeout']);
+		$headers = $options['headers'];
+		$this->assertSame('application/pdf', $headers['Content-Type']);
+		$this->assertSame('42', $headers['X-Taskpath-File-Id']);
+		$this->assertSame('etag1', $headers['X-Taskpath-Etag']);
+		$this->assertSame('Intake%2FFactuur%20mei%2Bjuni.pdf', $headers['X-Taskpath-Path']);
+		$this->assertSame('anna', $headers['X-Taskpath-Dropped-By-Id']);
+		$this->assertSame('Anna%20de%20Vries', $headers['X-Taskpath-Dropped-By-Name']);
+		$this->assertSame('Bearer secret', $headers['Authorization']);
+		$this->assertSame('Taskpath-Nextcloud/0.9.0', $headers['User-Agent']);
+	}
+
+	public function testALaterCarriesRetryAfter(): void {
+		try {
+			$this->client(503, '{"error":"not_read_now"}', ['Retry-After' => '60'])->read('42', 'e', 'p.pdf', 'x', 'application/pdf');
+			$this->fail('expected a TaskpathException');
+		} catch (TaskpathException $e) {
+			$this->assertSame(503, $e->status);
+			$this->assertSame(60, $e->retryAfter);
+		}
+	}
+
+	public function testARefusalWithoutAnErrorFieldStillCarriesRetryAfter(): void {
+		try {
+			$this->client(402, '{"reason":"allowance","resets_at":"2027-01-01T00:00:00Z"}', ['Retry-After' => '3600'])->read('42', 'e', 'p.pdf', 'x', 'application/pdf');
+			$this->fail('expected a TaskpathException');
+		} catch (TaskpathException $e) {
+			$this->assertSame(402, $e->status);
+			$this->assertSame(3600, $e->retryAfter);
+		}
+	}
+
+	public function testTheConnectionTellsWhereToSendReadings(): void {
+		$client = $this->client(200, '{"workspace":{"name":"Acme"},"read_url":"https://read.app.taskpath.eu/api/v2/filings/read"}');
+		$this->connection->expects($this->once())->method('rememberReadUrl')->with('https://read.app.taskpath.eu/api/v2/filings/read');
+		$client->connection();
+	}
+
+	public function testConnectingTellsWhereToSendReadings(): void {
+		$client = $this->client(200, '{"token":"t","read_url":"https://read.app.taskpath.eu/api/v2/filings/read"}');
+		$this->connection->expects($this->once())->method('rememberReadUrl')->with('https://read.app.taskpath.eu/api/v2/filings/read');
+		$client->exchange('code', 'verifier');
+	}
+
+	public function testAnOlderTaskpathNamesNoReadUrl(): void {
+		$client = $this->client(200, '{"workspace":{"name":"Acme"}}');
+		$this->connection->expects($this->once())->method('rememberReadUrl')->with(null);
+		$client->connection();
+	}
+}

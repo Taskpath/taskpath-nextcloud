@@ -124,10 +124,11 @@ async function refresh() {
 	}
 }
 
-// Quick while something is being read or filed, calmer otherwise.
+// Quick while something is being filed, calmer otherwise. A document without a
+// filing waits for the background job (up to a few minutes), so it doesn't count.
 function schedule() {
 	clearTimeout(timer)
-	const busy = documents.value.some((d) => !d.filing || ['pending', 'processing'].includes(d.filing.status)
+	const busy = documents.value.some((d) => ['pending', 'processing'].includes(d.filing?.status)
 		|| ['approved', 'executing'].includes(d.filing.action?.state))
 	timer = setTimeout(refresh, busy ? 2000 : 8000)
 }

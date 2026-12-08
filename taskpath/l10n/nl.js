@@ -135,6 +135,7 @@ OC.L10N.register(
  "Reading…": "Lezen…",
  "Received": "Ontvangen",
  "Sending…": "Versturen…",
+ "Being read…": "Wordt gelezen…",
  "Skipped, stays here": "Overgeslagen, blijft hier",
  "Step 1 of 2": "Stap 1 van 2",
  "Step 2 of 2": "Stap 2 van 2",

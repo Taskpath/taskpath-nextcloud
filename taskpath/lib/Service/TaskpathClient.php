@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace OCA\Taskpath\Service;
 
+use OCA\Taskpath\AppInfo\Application;
+use OCP\App\IAppManager;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 
 /**
  * Talks to Taskpath's /api/v1 for this Nextcloud. All traffic is outbound from
@@ -14,15 +17,20 @@ class TaskpathClient {
 	public function __construct(
 		private IClientService $clients,
 		private Connection $connection,
+		private IAppManager $apps,
 	) {
 	}
 
 	public function exchange(string $code, string $verifier): array {
-		return $this->request('POST', '/api/v1/connect/exchange', ['json' => ['code' => $code, 'code_verifier' => $verifier]], auth: false);
+		$answer = $this->request('POST', '/api/v1/connect/exchange', ['json' => ['code' => $code, 'code_verifier' => $verifier]], auth: false);
+		$this->connection->rememberReadUrl($answer['read_url'] ?? null);
+		return $answer;
 	}
 
 	public function connection(): array {
-		return $this->request('GET', '/api/v1/connection', timeout: 5);
+		$answer = $this->request('GET', '/api/v1/connection', timeout: 5);
+		$this->connection->rememberReadUrl($answer['read_url'] ?? null);
+		return $answer;
 	}
 
 	public function updateConnection(array $settings): array {
@@ -37,7 +45,33 @@ class TaskpathClient {
 		return $this->request('PUT', '/api/v1/filing_profile', ['json' => ['folders' => $folders, 'files' => $files]]);
 	}
 
-	/** @param resource|string $content */
+	/**
+	 * Has Taskpath read a document while we wait, without storing it (0052 §1):
+	 * the document is the raw body, what we know about it goes in headers. A
+	 * "later" (503) or a refusal (402) comes with Retry-After.
+	 *
+	 * @param resource|string $content
+	 */
+	public function read(string $fileId, string $etag, string $path, $content, string $mime, ?array $droppedBy = null): array {
+		$headers = [
+			'Content-Type' => $mime !== '' ? $mime : 'application/octet-stream',
+			'X-Taskpath-File-Id' => $fileId,
+			'X-Taskpath-Etag' => $etag,
+			'X-Taskpath-Path' => rawurlencode($path),
+		];
+		if ($droppedBy !== null) {
+			$headers['X-Taskpath-Dropped-By-Id'] = rawurlencode((string)$droppedBy['id']);
+			$headers['X-Taskpath-Dropped-By-Name'] = rawurlencode((string)$droppedBy['name']);
+		}
+		return $this->request('POST', '/api/v2/filings/read', ['body' => $content], timeout: 120, headers: $headers, url: $this->connection->readUrl());
+	}
+
+	/**
+	 * The old route (v1): Taskpath stores the upload and reads it later. Only for
+	 * a Taskpath that doesn't have /api/v2/filings/read yet.
+	 *
+	 * @param resource|string $content
+	 */
 	public function upload(string $fileId, string $etag, string $path, string $name, $content, string $mime, ?array $droppedBy = null): array {
 		$parts = [
 			['name' => 'file_id', 'contents' => $fileId],
@@ -124,8 +158,14 @@ class TaskpathClient {
 		return $this->request('POST', '/api/v1/actions/' . $actionId . '/result', ['json' => $body]);
 	}
 
-	private function request(string $method, string $path, array $options = [], bool $auth = true, int $timeout = 20): array {
-		$headers = ['Accept' => 'application/json'];
+	/** Who is calling, on every request: which app and its version. */
+	public function userAgent(): string {
+		return 'Taskpath-Nextcloud/' . $this->apps->getAppVersion(Application::APP_ID);
+	}
+
+	/** `$url` replaces server URL + path, for a route Taskpath named itself (read_url). */
+	private function request(string $method, string $path, array $options = [], bool $auth = true, int $timeout = 20, array $headers = [], ?string $url = null): array {
+		$headers = array_merge($headers, ['Accept' => 'application/json', 'User-Agent' => $this->userAgent()]);
 		if ($auth) {
 			$token = $this->connection->token();
 			if ($token === null) {
@@ -135,7 +175,7 @@ class TaskpathClient {
 		}
 		$options = array_merge($options, ['headers' => $headers, 'timeout' => $timeout, 'http_errors' => false]);
 		$client = $this->clients->newClient();
-		$url = $this->connection->serverUrl() . $path;
+		$url ??= $this->connection->serverUrl() . $path;
 		$response = match ($method) {
 			'GET' => $client->get($url, $options),
 			'POST' => $client->post($url, $options),
@@ -153,8 +193,21 @@ class TaskpathClient {
 		}
 		if ($status >= 400) {
 			$error = json_decode($body, true)['error'] ?? 'Taskpath answered ' . $status;
-			throw new TaskpathException($error, $status);
+			throw new TaskpathException(is_string($error) ? $error : 'Taskpath answered ' . $status, $status, self::retryAfter($response));
 		}
 		return $body === '' ? [] : (json_decode($body, true) ?? []);
+	}
+
+	/** Retry-After in seconds, given as seconds or as an HTTP date; null if absent. */
+	public static function retryAfter(IResponse $response): ?int {
+		$value = trim($response->getHeader('Retry-After'));
+		if ($value === '') {
+			return null;
+		}
+		if (ctype_digit($value)) {
+			return (int)$value;
+		}
+		$at = strtotime($value);
+		return $at === false ? null : max(0, $at - time());
 	}
 }

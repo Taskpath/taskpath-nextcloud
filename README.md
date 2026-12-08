@@ -9,8 +9,11 @@ in the Taskpath repository.
 - **The app acts, Taskpath advises.** This app moves files inside Nextcloud, as the
   person who decided. Taskpath never gets Nextcloud credentials and never
   connects to this server; all traffic is outbound.
-- **What leaves Nextcloud:** documents dropped in the intake folder (read, then
-  deleted by Taskpath) and the names under the chosen archive folder.
+- **What leaves Nextcloud:** documents dropped in the intake folder (read while
+  this server waits; Taskpath keeps no copy) and the names under the chosen
+  archive folder. A background job sends them one at a time; one Taskpath can't
+  read now stays in the intake folder and is sent again later, at the pace
+  Taskpath asks for.
 
 ## For providers
 

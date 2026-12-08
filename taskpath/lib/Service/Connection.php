@@ -98,9 +98,38 @@ class Connection {
 			$this->config->deleteKey(Application::APP_ID, 'url_kept');
 		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
-			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers'] as $key) {
+			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
 		}
+	}
+
+	/**
+	 * Where documents go to be read (0052 §1): Taskpath names it when connecting
+	 * and with the connection, because reading may run on a host of its own. An
+	 * older Taskpath names none; then it's this server's own v2 route.
+	 */
+	public function rememberReadUrl(mixed $url): void {
+		if (is_string($url) && $this->acceptableReadUrl($url)) {
+			$this->config->setValueString(Application::APP_ID, 'read_url', $url);
+		} else {
+			$this->config->deleteKey(Application::APP_ID, 'read_url');
+		}
+	}
+
+	public function readUrl(): string {
+		$stored = $this->config->getValueString(Application::APP_ID, 'read_url', '');
+		return $stored !== '' && $this->acceptableReadUrl($stored) ? $stored : $this->serverUrl() . '/api/v2/filings/read';
+	}
+
+	/** The token goes along, so only over https; plain http only when Taskpath itself is (local development). */
+	private function acceptableReadUrl(string $url): bool {
+		$host = parse_url($url, PHP_URL_HOST);
+		if (!is_string($host) || $host === '') {
+			return false;
+		}
+		$scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
+		return $scheme === 'https'
+			|| ($scheme === 'http' && strtolower((string)parse_url($this->serverUrl(), PHP_URL_SCHEME)) === 'http');
 	}
 
 	/** The workspace may be renamed in Taskpath; keep the copy shown here current. */
