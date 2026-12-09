@@ -91,4 +91,35 @@ class ConnectionTest extends TestCase {
 		$this->connection->forget();
 		$this->assertSame('https://app.taskpath.eu/api/v2/filings/read', $this->connection->readUrl());
 	}
+
+	public function testWithoutAPlanFromTaskpathNothingIsHeldBack(): void {
+		$this->assertTrue($this->connection->planAllows('team_folders'));
+		$this->connection->rememberPlan(null);
+		$this->assertTrue($this->connection->planAllows('team_folders'));
+	}
+
+	public function testTeamFoldersFollowThePlanTaskpathTold(): void {
+		$this->connection->rememberPlan(['name' => 'Starter', 'features' => ['autonomy'], 'upgrade_url' => 'https://partner.example/upgrade']);
+		$this->assertFalse($this->connection->planAllows('team_folders'));
+		$this->assertSame('https://partner.example/upgrade', $this->connection->upgradeUrl());
+
+		$this->connection->rememberPlan(['name' => 'Business', 'features' => ['autonomy', 'team_folders'], 'upgrade_url' => 'https://taskpath.eu/pricing']);
+		$this->assertTrue($this->connection->planAllows('team_folders'));
+	}
+
+	public function testAnUpgradeLinkThatIsntHttpsIsNotShown(): void {
+		$this->connection->rememberPlan(['features' => [], 'upgrade_url' => 'javascript:alert(1)']);
+		$this->assertSame('https://taskpath.eu/pricing', $this->connection->upgradeUrl());
+	}
+
+	public function testDisconnectingForgetsThePlan(): void {
+		$this->connection->rememberPlan(['features' => []]);
+		$this->connection->forget();
+		$this->assertTrue($this->connection->planAllows('team_folders'));
+	}
+
+	public function testARefusedSetupPutsTheEarlierFoldersBack(): void {
+		$this->connection->restoreFolders(null, null, '', '');
+		$this->assertArrayNotHasKey('archive_path', $this->stored);
+	}
 }

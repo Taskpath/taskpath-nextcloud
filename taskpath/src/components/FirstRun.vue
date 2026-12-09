@@ -46,8 +46,15 @@
 						{{ suggestion ? t('taskpath', 'Choose another folder') : t('taskpath', 'Choose folder') }}
 					</NcButton>
 				</div>
+				<p v-if="state.team_folders === false" class="muted small">
+					{{ t('taskpath', 'Team folders are part of the Business plan.') }}
+					<a class="upgrade" :href="state.upgrade_url" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
+				</p>
 				<p v-if="settingUp" class="muted busy"><NcLoadingIcon :size="16" /> {{ t('taskpath', 'Setting up and learning how your archive is organised…') }}</p>
-				<NcNoteCard v-if="error" type="error" :text="error" />
+				<NcNoteCard v-if="error" type="error">
+					{{ error }}
+					<a v-if="upgradeUrl" class="upgrade" :href="upgradeUrl" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
+				</NcNoteCard>
 			</template>
 			<template v-else>
 				<h3>{{ t('taskpath', 'This is what Taskpath learned') }}</h3>
@@ -99,6 +106,7 @@ const suggestion = ref(null)
 const suggesting = ref(false)
 const settingUp = ref(false)
 const error = ref('')
+const upgradeUrl = ref(null)
 const rules = ref(null)
 const archive = ref('')
 const intake = ref('')
@@ -137,6 +145,7 @@ async function pick() {
 async function setup(path) {
 	settingUp.value = true
 	error.value = ''
+	upgradeUrl.value = null
 	try {
 		const result = await api.setup(path)
 		archive.value = result.archive
@@ -147,6 +156,7 @@ async function setup(path) {
 		await pollRules()
 	} catch (e) {
 		error.value = e.message
+		upgradeUrl.value = e.upgradeUrl || null
 	} finally {
 		settingUp.value = false
 	}
@@ -168,6 +178,7 @@ onMounted(() => { if (props.state.connected) suggest() })
 .first-run { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 h2 { font-size: 1.6em; margin: 0 0 4px; }
 h3 { font-size: 1.15em; margin: 0; }
+.upgrade { text-decoration: underline; }
 .muted { color: var(--color-text-maxcontrast); }
 .small { font-size: .92em; }
 .step {

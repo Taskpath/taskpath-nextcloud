@@ -8,7 +8,9 @@ async function call(method, path, data) {
 		const response = await axios({ method, url: url(path), data })
 		return response.data
 	} catch (error) {
-		throw new Error(error.response?.data?.error || error.message)
+		const failure = new Error(error.response?.data?.error || error.message)
+		failure.upgradeUrl = error.response?.data?.upgrade_url || null
+		throw failure
 	}
 }
 

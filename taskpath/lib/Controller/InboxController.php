@@ -72,6 +72,9 @@ class InboxController extends Controller {
 			'is_owner' => $account === null || $account === $uid,
 			// Who may choose another archive: the filing account, folder managers and admins (9 Dec).
 			'may_choose_archive' => $this->connection->isReady() && $this->filingAccount->mayChooseArchive($uid),
+			// Team folders are a Business feature (0054 step 8); the picker says so up front.
+			'team_folders' => $this->connection->planAllows('team_folders'),
+			'upgrade_url' => $this->connection->upgradeUrl(),
 			// The intake folder is shared with this person (0020): they get the page.
 			'has_access' => $this->access->intakeFor($uid) !== null,
 			'owner' => $this->filingAccount->displayName(),

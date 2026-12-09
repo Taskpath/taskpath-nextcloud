@@ -11,13 +11,26 @@
 			body: body ? JSON.stringify(body) : undefined,
 		})
 		const data = await response.json().catch(() => ({}))
-		if (!response.ok) throw new Error(data.error || t('Something went wrong'))
+		if (!response.ok) {
+			const failure = new Error(data.error || t('Something went wrong'))
+			failure.upgradeUrl = data.upgrade_url || null
+			throw failure
+		}
 		return data
 	}
 
-	function status(text) {
+	function status(text, link) {
 		const el = document.getElementById('taskpath-setup-status')
-		if (el) el.textContent = text
+		if (!el) return
+		el.textContent = text
+		if (link) {
+			const a = document.createElement('a')
+			a.href = link
+			a.target = '_blank'
+			a.rel = 'noopener'
+			a.textContent = ' ' + t('Upgrade')
+			el.append(a)
+		}
 	}
 
 	async function pick() {
@@ -27,7 +40,7 @@
 				await call('POST', '/connect/setup', { archive: path })
 				window.location.reload()
 			} catch (error) {
-				status(error.message)
+				status(error.message, error.upgradeUrl)
 			}
 		}, false, 'httpd/unix-directory', true, window.OC.dialogs.FILEPICKER_TYPE_CHOOSE)
 	}

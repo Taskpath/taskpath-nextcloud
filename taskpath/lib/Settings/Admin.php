@@ -52,6 +52,9 @@ class Admin implements ISettings {
 			'status' => (string)$this->request->getParam('taskpath', ''),
 			'autonomy' => $this->autonomy(),
 			'profile' => $this->profile(),
+			// Team folders are a Business feature (0054 step 8).
+			'team_folders' => $this->connection->planAllows('team_folders'),
+			'upgrade_url' => $this->connection->upgradeUrl(),
 		], '');
 	}
 

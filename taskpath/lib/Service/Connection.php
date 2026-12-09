@@ -108,7 +108,7 @@ class Connection {
 			$this->config->deleteKey(Application::APP_ID, 'url_kept');
 		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
-			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url',
+			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url', 'plan',
 			'filing_account_problem', 'filing_account_reported'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
 		}
@@ -125,6 +125,51 @@ class Connection {
 		} else {
 			$this->config->deleteKey(Application::APP_ID, 'read_url');
 		}
+	}
+
+	/**
+	 * The workspace's plan as Taskpath last told it (0054 step 8): which features
+	 * it has and where to upgrade. An older Taskpath tells none; then nothing is
+	 * held back here, and Taskpath decides.
+	 */
+	public function rememberPlan(mixed $plan): void {
+		if (is_array($plan) && is_array($plan['features'] ?? null)) {
+			$this->config->setValueString(Application::APP_ID, 'plan', (string)json_encode([
+				'name' => (string)($plan['name'] ?? ''),
+				'features' => array_values(array_filter($plan['features'], 'is_string')),
+				'upgrade_url' => is_string($plan['upgrade_url'] ?? null) ? $plan['upgrade_url'] : '',
+			]));
+		} else {
+			$this->config->deleteKey(Application::APP_ID, 'plan');
+		}
+	}
+
+	public function planAllows(string $feature): bool {
+		$plan = $this->plan();
+		return $plan === null || in_array($feature, $plan['features'], true);
+	}
+
+	/** Where to upgrade: the partner's page or Taskpath's pricing, as Taskpath said. */
+	public function upgradeUrl(): string {
+		$url = $this->plan()['upgrade_url'] ?? '';
+		return is_string($url) && str_starts_with($url, 'https://') ? $url : 'https://taskpath.eu/pricing';
+	}
+
+	/** @return array{name: string, features: string[], upgrade_url: string}|null */
+	private function plan(): ?array {
+		$plan = json_decode($this->config->getValueString(Application::APP_ID, 'plan', ''), true);
+		return is_array($plan) && is_array($plan['features'] ?? null) ? $plan : null;
+	}
+
+	/** Puts back the folders from before a setup Taskpath refused; none when there were none. */
+	public function restoreFolders(?int $archiveId, ?int $intakeId, string $archivePath, string $intakePath): void {
+		if ($archiveId === null || $intakeId === null) {
+			foreach (['archive_id', 'intake_id', 'archive_path', 'intake_path'] as $key) {
+				$this->config->deleteKey(Application::APP_ID, $key);
+			}
+			return;
+		}
+		$this->saveFolders($archiveId, $intakeId, $archivePath, $intakePath);
 	}
 
 	public function readUrl(): string {
