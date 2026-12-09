@@ -10,6 +10,7 @@ use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\Snapshot;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
+use OCA\Taskpath\Service\TeamFolders;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -44,6 +45,7 @@ class ConnectController extends Controller {
 		private IUserSession $session,
 		private IL10N $l,
 		private ShareManager $shares,
+		private TeamFolders $teamFolders,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -89,7 +91,8 @@ class ConnectController extends Controller {
 
 	/**
 	 * "Where do your documents belong?": the archive folder. The intake folder is
-	 * created next to it, then the archive's names go to Taskpath to learn from.
+	 * created next to it, or inside it when the archive is a team folder itself
+	 * (design 0054), then the archive's names go to Taskpath to learn from.
 	 * The filing account chooses it, and so may the people who may change the
 	 * filing account (folder managers, admins; 9 December 2026), also from the
 	 * Taskpath page. The folder has to be in the filing account's view, because
@@ -114,7 +117,7 @@ class ConnectController extends Controller {
 		if (!$archiveFolder instanceof Folder) {
 			return new DataResponse(['error' => $this->l->t('Pick a folder')], Http::STATUS_BAD_REQUEST);
 		}
-		$parent = $archiveFolder->getId() === $home->getId() ? $home : $archiveFolder->getParent();
+		$parent = $this->teamFolders->intakeParent($archiveFolder, $home);
 		$asAccount = $uid === $this->connection->filingAccount();
 		if (!$asAccount && ($this->filingAccount->folderInView($archiveFolder->getId()) === null
 			|| $this->filingAccount->folderInView($parent->getId()) === null)) {
@@ -127,7 +130,10 @@ class ConnectController extends Controller {
 			return new DataResponse(['error' => $this->l->t('A file named "%1$s" is in the way', [$intakeName])], Http::STATUS_CONFLICT);
 		}
 
-		$sharedWith = $this->shareLikeArchive($archiveFolder, $intake, $uid);
+		// A team folder is given to groups, not shared: everyone in them already has
+		// the intake folder, so there's nothing to copy (design 0054).
+		$teamFolder = $this->teamFolders->of($archiveFolder);
+		$sharedWith = $teamFolder === null ? $this->shareLikeArchive($archiveFolder, $intake, $uid) : [];
 
 		// Paths as the filing account sees them: that's whose view background work uses.
 		$archivePath = $asAccount ? $home->getRelativePath($archiveFolder->getPath())
@@ -147,6 +153,8 @@ class ConnectController extends Controller {
 		return new DataResponse(['archive' => $archivePath, 'intake' => $intakePath, 'shared_with' => $sharedWith,
 			// Someone else's folder, shared with you: its shares aren't yours to copy.
 			'share_yourself' => $sharedWith === null,
+			'team_folder' => $teamFolder === null ? null
+				: ['name' => $teamFolder->name, 'groups' => $this->teamFolders->groupNames($teamFolder->id)],
 			'intake_url' => $this->urls->linkToRoute('files.View.showFile', ['fileid' => $intake->getId()])]);
 	}
 

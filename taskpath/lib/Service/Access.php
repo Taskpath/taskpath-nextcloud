@@ -64,6 +64,29 @@ class Access {
 	 * @return array{0: Folder, 1: string[]}|null
 	 */
 	public function destinationFor(string $uid, string $folder): ?array {
+		$destination = $this->findDestination($uid, $folder);
+		// The intake folder can sit inside the archive (a team folder, design 0054):
+		// filing into it, or below it, would put the document back where it came from.
+		return $destination !== null && $this->isInIntake($uid, $destination[0]) ? null : $destination;
+	}
+
+	/** Whether this folder, under the archive, is the intake folder or inside it: refused, with that reason. */
+	public function isIntakeDestination(string $uid, string $folder): bool {
+		$destination = $this->findDestination($uid, $folder);
+		return $destination !== null && $this->isInIntake($uid, $destination[0]);
+	}
+
+	private function isInIntake(string $uid, Folder $folder): bool {
+		foreach ($this->nodesFor($uid, $this->connection->intakeId()) as $intake) {
+			if ($folder->getId() === $intake->getId() || str_starts_with($folder->getPath(), rtrim($intake->getPath(), '/') . '/')) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** @return array{0: Folder, 1: string[]}|null */
+	private function findDestination(string $uid, string $folder): ?array {
 		$segments = array_values(array_filter(array_map('trim', explode('/', $folder)), fn ($s) => $s !== ''));
 		// As this person: their own view of the archive, then down the path.
 		$account = $this->connection->filingAccount();
