@@ -43,6 +43,14 @@ Requires a Taskpath workspace: connecting creates one in two steps. Free to star
         <admin>OCA\Taskpath\Settings\Admin</admin>
         <admin-section>OCA\Taskpath\Settings\Section</admin-section>
     </settings>
+    <activity>
+        <settings>
+            <setting>OCA\Taskpath\Activity\Setting</setting>
+        </settings>
+        <providers>
+            <provider>OCA\Taskpath\Activity\Provider</provider>
+        </providers>
+    </activity>
     <navigations>
         <navigation>
             <name>Taskpath</name>
