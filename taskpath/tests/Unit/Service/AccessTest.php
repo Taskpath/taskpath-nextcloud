@@ -127,6 +127,10 @@ class AccessTest extends TestCase {
 		$this->assertFalse($this->access->canFileInto('anna', 'To file'));
 		$this->assertFalse($this->access->canFileInto('anna', 'To file/Old'));
 		$this->assertFalse($this->access->canFileInto('anna', 'To file/New'), 'not a new folder inside it either');
+		// Refused for that reason, not for lack of access (9 Dec QA run).
+		$this->assertTrue($this->access->isIntakeDestination('anna', 'To file'));
+		$this->assertTrue($this->access->isIntakeDestination('anna', 'To file/New'));
+		$this->assertFalse($this->access->isIntakeDestination('anna', 'Inkoop'));
 	}
 
 	public function testReadOnlyIsNotEnoughToFile(): void {

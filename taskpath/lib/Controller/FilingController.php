@@ -87,7 +87,12 @@ class FilingController extends Controller {
 	#[NoAdminRequired]
 	public function approve(int $id, ?string $name = null, ?string $folder = null): DataResponse {
 		return $this->guarded(function () use ($id, $name, $folder) {
-			$this->ensure($this->access->canDecide($this->uid(), $this->client->filing($id), $folder));
+			$filing = $this->client->filing($id);
+			$destination = $folder ?? (string)($filing['action']['folder'] ?? '');
+			if ($this->access->isIntakeDestination($this->uid(), $destination)) {
+				$this->ensure(false, $this->l->t('Documents can\'t be filed into the %1$s folder.', [basename($this->connection->intakePath())]));
+			}
+			$this->ensure($this->access->canDecide($this->uid(), $filing, $folder));
 			$filing = $this->client->approve($id, $this->person(), $name, $folder);
 			$action = $filing['action'] ?? null;
 			if (($action['state'] ?? null) !== 'executing') {

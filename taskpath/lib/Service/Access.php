@@ -70,6 +70,12 @@ class Access {
 		return $destination !== null && $this->isInIntake($uid, $destination[0]) ? null : $destination;
 	}
 
+	/** Whether this folder, under the archive, is the intake folder or inside it: refused, with that reason. */
+	public function isIntakeDestination(string $uid, string $folder): bool {
+		$destination = $this->findDestination($uid, $folder);
+		return $destination !== null && $this->isInIntake($uid, $destination[0]);
+	}
+
 	private function isInIntake(string $uid, Folder $folder): bool {
 		foreach ($this->nodesFor($uid, $this->connection->intakeId()) as $intake) {
 			if ($folder->getId() === $intake->getId() || str_starts_with($folder->getPath(), rtrim($intake->getPath(), '/') . '/')) {

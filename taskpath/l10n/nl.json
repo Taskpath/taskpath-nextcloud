@@ -13,6 +13,7 @@
   "As %1$s": "Als %1$s",
   "As %1$s (in a new folder)": "Als %1$s (in een nieuwe map)",
   "Choose another archive folder": "Andere archiefmap kiezen",
+  "Documents can't be filed into the %1$s folder.": "Documenten kunnen niet in de map %1$s worden gearchiveerd.",
   "Only the filing account and the people who manage this folder can choose another archive folder": "Alleen het archiveeraccount en de mensen die deze map beheren kunnen een andere archiefmap kiezen",
   "The filing account (%1$s) can't see this folder. Pick a folder it can see, or change the filing account first.": "Het archiveeraccount (%1$s) ziet deze map niet. Kies een map die het wel ziet, of wijzig eerst het archiveeraccount.",
   "Set up by %1$s, the filing account. The filing account and the people who manage this folder can choose another archive folder.": "Ingesteld door %1$s, het archiveeraccount. Het archiveeraccount en de mensen die deze map beheren kunnen een andere archiefmap kiezen.",
