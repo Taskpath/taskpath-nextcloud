@@ -10,7 +10,7 @@
 			</span>
 		</div>
 
-		<ol v-if="!filing || ['pending', 'processing'].includes(status)" class="steps" :aria-label="t('taskpath', 'Progress')">
+		<ol v-if="(!filing && !paused) || ['pending', 'processing'].includes(status)" class="steps" :aria-label="t('taskpath', 'Progress')">
 			<li class="steps__done">{{ t('taskpath', 'Received') }}</li>
 			<li :class="filing ? 'steps__now' : ''">{{ t('taskpath', 'Reading') }}</li>
 			<li>{{ t('taskpath', 'Proposal ready') }}</li>
