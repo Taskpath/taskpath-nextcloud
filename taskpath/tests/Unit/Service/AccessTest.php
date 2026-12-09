@@ -113,6 +113,22 @@ class AccessTest extends TestCase {
 		$this->assertFalse($this->access->canFileInto('bob', 'Personeel'), 'no share of Personeel');
 	}
 
+	public function testTheIntakeInsideTheArchiveIsNoPlaceToFile(): void {
+		// A team folder as the archive, with the intake folder inside it (design 0054).
+		$sub = $this->folder(31, path: '/anna/files/Finance/To file/Old');
+		$intake = $this->folder(self::INTAKE, children: ['Old' => $sub], path: '/anna/files/Finance/To file');
+		$inkoop = $this->folder(22, path: '/anna/files/Finance/Inkoop');
+		$this->sees('anna', self::ARCHIVE, $this->folder(self::ARCHIVE, children: ['To file' => $intake, 'Inkoop' => $inkoop], path: '/anna/files/Finance'));
+		$this->sees('anna', self::INTAKE, $intake);
+		$this->sees('anna', 22, $inkoop);
+		$this->sees('anna', 31, $sub);
+
+		$this->assertTrue($this->access->canFileInto('anna', 'Inkoop'));
+		$this->assertFalse($this->access->canFileInto('anna', 'To file'));
+		$this->assertFalse($this->access->canFileInto('anna', 'To file/Old'));
+		$this->assertFalse($this->access->canFileInto('anna', 'To file/New'), 'not a new folder inside it either');
+	}
+
 	public function testReadOnlyIsNotEnoughToFile(): void {
 		$this->archive();
 		$this->sees('bob', 22, $this->folder(22, creatable: false));

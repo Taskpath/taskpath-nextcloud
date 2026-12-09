@@ -69,7 +69,11 @@ class Filer {
 		$current = $this->access->recordedPath($fileId, $decider);
 		$file = $this->access->movableFor($decider, $fileId);
 		$intake = $this->access->intakeFor($decider);
-		if ($file === null || $current === null || !str_starts_with($current, rtrim($archivePath, '/') . '/')) {
+		// The intake folder can sit inside the archive (a team folder): a document
+		// already back in it isn't filed.
+		$intakePath = $this->connection->intakePath();
+		$inIntake = $current !== null && $intakePath !== '' && str_starts_with($current, rtrim($intakePath, '/') . '/');
+		if ($file === null || $current === null || $inIntake || !str_starts_with($current, rtrim($archivePath, '/') . '/')) {
 			throw new \RuntimeException('The document is no longer where Taskpath filed it');
 		}
 		if ($intake === null || !$intake->isCreatable()) {

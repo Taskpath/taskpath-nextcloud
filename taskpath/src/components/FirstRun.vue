@@ -60,7 +60,13 @@
 							<span v-if="rule.derived" class="muted small"> ({{ t('taskpath', 'filed with invoices') }})</span></td>
 					</tr>
 				</table>
-				<p v-if="sharedWith.length" class="muted">
+				<p v-if="teamFolder && teamFolder.groups.length" class="muted">
+					{{ t('taskpath', '{intake} is in the team folder {folder}, so everyone in {groups} can drop documents in it and approve where they have access.', { intake: intakeName, folder: teamFolder.name, groups: teamFolder.groups.join(', ') }) }}
+				</p>
+				<p v-else-if="teamFolder" class="muted">
+					{{ t('taskpath', '{intake} is in the team folder {folder}, so everyone with access to {folder} can drop documents in it and approve where they have access.', { intake: intakeName, folder: teamFolder.name }) }}
+				</p>
+				<p v-else-if="sharedWith.length" class="muted">
 					{{ t('taskpath', '{intake} is shared with the same people as {archive}: {names}. They can drop documents in it and approve where they have access.', { intake: intakeName, archive, names: sharedWith.join(', ') }) }}
 				</p>
 				<p v-else-if="shareYourself" class="muted">
@@ -98,6 +104,7 @@ const archive = ref('')
 const intake = ref('')
 const sharedWith = ref([])
 const shareYourself = ref(false)
+const teamFolder = ref(null)
 const intakeName = computed(() => intake.value.replace(/^\//, '') || t('taskpath', 'To file'))
 
 async function connect() {
@@ -136,6 +143,7 @@ async function setup(path) {
 		intake.value = result.intake
 		sharedWith.value = result.shared_with || []
 		shareYourself.value = !!result.share_yourself
+		teamFolder.value = result.team_folder || null
 		await pollRules()
 	} catch (e) {
 		error.value = e.message

@@ -9,6 +9,7 @@ use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\Snapshot;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
+use OCA\Taskpath\Service\TeamFolders;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -41,6 +42,7 @@ class ConnectController extends Controller {
 		private IUserSession $session,
 		private IL10N $l,
 		private ShareManager $shares,
+		private TeamFolders $teamFolders,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -86,7 +88,8 @@ class ConnectController extends Controller {
 
 	/**
 	 * "Where do your documents belong?": the archive folder. The intake folder is
-	 * created next to it, then the archive's names go to Taskpath to learn from.
+	 * created next to it, or inside it when the archive is a team folder itself
+	 * (design 0054), then the archive's names go to Taskpath to learn from.
 	 */
 	public function setup(string $archive = ''): DataResponse {
 		$uid = $this->session->getUser()->getUID();
@@ -102,14 +105,17 @@ class ConnectController extends Controller {
 		if (!$archiveFolder instanceof Folder) {
 			return new DataResponse(['error' => $this->l->t('Pick a folder')], Http::STATUS_BAD_REQUEST);
 		}
-		$parent = $archiveFolder->getId() === $home->getId() ? $home : $archiveFolder->getParent();
+		$parent = $this->teamFolders->intakeParent($archiveFolder, $home);
 		$intakeName = $this->l->t('To file');
 		$intake = $parent->nodeExists($intakeName) ? $parent->get($intakeName) : $parent->newFolder($intakeName);
 		if (!$intake instanceof Folder) {
 			return new DataResponse(['error' => $this->l->t('A file named "%1$s" is in the way', [$intakeName])], Http::STATUS_CONFLICT);
 		}
 
-		$sharedWith = $this->shareLikeArchive($archiveFolder, $intake, $uid);
+		// A team folder is given to groups, not shared: everyone in them already has
+		// the intake folder, so there's nothing to copy (design 0054).
+		$teamFolder = $this->teamFolders->of($archiveFolder);
+		$sharedWith = $teamFolder === null ? $this->shareLikeArchive($archiveFolder, $intake, $uid) : [];
 
 		$archivePath = $home->getRelativePath($archiveFolder->getPath());
 		$intakePath = $home->getRelativePath($intake->getPath());
@@ -124,6 +130,8 @@ class ConnectController extends Controller {
 		return new DataResponse(['archive' => $archivePath, 'intake' => $intakePath, 'shared_with' => $sharedWith,
 			// Someone else's folder, shared with you: its shares aren't yours to copy.
 			'share_yourself' => $sharedWith === null,
+			'team_folder' => $teamFolder === null ? null
+				: ['name' => $teamFolder->name, 'groups' => $this->teamFolders->groupNames($teamFolder->id)],
 			'intake_url' => $this->urls->linkToRoute('files.View.showFile', ['fileid' => $intake->getId()])]);
 	}
 
