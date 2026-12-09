@@ -8,6 +8,7 @@ use OCA\Taskpath\AppInfo\Application;
 use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\ArchiveFinder;
 use OCA\Taskpath\Service\Connection;
+use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\LearnedRules;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
@@ -42,6 +43,7 @@ class InboxController extends Controller {
 		private LearnedRules $rules,
 		private Syncer $syncer,
 		private Access $access,
+		private FilingAccount $filingAccount,
 		private IRootFolder $root,
 		private IUserSession $session,
 		private IL10N $l,
@@ -54,7 +56,7 @@ class InboxController extends Controller {
 	#[NoAdminRequired]
 	public function state(): DataResponse {
 		$uid = $this->session->getUser()->getUID();
-		$owner = $this->connection->owner();
+		$account = $this->connection->filingAccount();
 		if ($this->connection->isConnected()) {
 			try {
 				$this->connection->rememberWorkspaceName((string)($this->client->connection()['workspace']['name'] ?? ''));
@@ -66,10 +68,12 @@ class InboxController extends Controller {
 			'connected' => $this->connection->isConnected(),
 			'ready' => $this->connection->isReady(),
 			'is_admin' => $this->groups->isAdmin($uid),
-			'is_owner' => $owner === null || $owner === $uid,
+			// Who set it up and changes the archive: the filing account (0054).
+			'is_owner' => $account === null || $account === $uid,
 			// The intake folder is shared with this person (0020): they get the page.
 			'has_access' => $this->access->intakeFor($uid) !== null,
-			'owner' => $owner,
+			'owner' => $this->filingAccount->displayName(),
+			'filing_account' => $this->filingAccountState($uid),
 			'workspace' => $this->connection->workspace(),
 			'workspace_url' => $this->connection->browserLink($this->connection->workspaceUrl() ?: '/dashboard'),
 			'intake' => $this->connection->intakePath(),
@@ -77,6 +81,23 @@ class InboxController extends Controller {
 			'intake_url' => $this->connection->intakeId()
 				? $this->urls->linkToRoute('files.View.showFile', ['fileid' => $this->connection->intakeId()]) : null,
 		]);
+	}
+
+	/**
+	 * The filing account and, when it can't act, why, in plain words (0054).
+	 * Those who may change it get to (may_change); the page then offers the picker.
+	 */
+	private function filingAccountState(string $uid): ?array {
+		if (!$this->connection->isReady()) {
+			return null;
+		}
+		$problem = $this->filingAccount->problem();
+		return [
+			'name' => $this->filingAccount->displayName(),
+			'problem' => $problem === '' ? null : $this->filingAccount->explain($problem, $this->l),
+			'consequence' => $problem === '' ? null : $this->filingAccount->consequence($this->l),
+			'may_change' => $this->filingAccount->mayChange($uid),
+		];
 	}
 
 	/** "Is this your archive?": the folder that looks most like one, with a few example paths. */
@@ -153,8 +174,8 @@ class InboxController extends Controller {
 			unset($item);
 			$offers = [];
 			// Granting autonomy is a decision about every future document of a kind:
-			// only the archive's owner is asked (0020 §4).
-			if ($this->access->isOwner($uid)) {
+			// only those who manage the folder are asked (0054 decision 1).
+			if ($this->filingAccount->mayDecideAutomaticFiling($uid)) {
 				try {
 					foreach ($this->client->autonomy()['kinds'] ?? [] as $kind) {
 						if (!empty($kind['offer'])) {

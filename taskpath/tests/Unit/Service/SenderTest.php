@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Taskpath\Tests\Unit\Service;
 
 use OCA\Taskpath\Service\Connection;
+use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\Pace;
 use OCA\Taskpath\Service\Sender;
 use OCA\Taskpath\Service\TaskpathClient;
@@ -39,6 +40,7 @@ class SenderTest extends TestCase {
 	/** @var list<int> */
 	private array $sent = [];
 	private bool $unreachable = false;
+	private bool $accountCanAct = true;
 
 	protected function setUp(): void {
 		$this->pace = new Pace($this->appConfig($this), fn (int $min, int $max): int => 0);
@@ -56,7 +58,7 @@ class SenderTest extends TestCase {
 	private function sender(): Sender {
 		$connection = $this->createMock(Connection::class);
 		$connection->method('isReady')->willReturn(true);
-		$connection->method('owner')->willReturn('owner');
+		$connection->method('filingAccount')->willReturn('owner');
 		$connection->method('intakeId')->willReturn(10);
 		$intake = $this->createMock(Folder::class);
 		$intake->method('getDirectoryListing')->willReturnCallback(fn () => $this->files);
@@ -64,7 +66,9 @@ class SenderTest extends TestCase {
 		$home->method('getById')->with(10)->willReturn([$intake]);
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->with('owner')->willReturn($home);
-		return new Sender($connection, $this->client, $this->uploader, $this->pace, $root, $this->locks, new NullLogger());
+		$account = $this->createMock(FilingAccount::class);
+		$account->method('check')->willReturnCallback(fn (): bool => $this->accountCanAct);
+		return new Sender($connection, $this->client, $this->uploader, $this->pace, $account, $root, $this->locks, new NullLogger());
 	}
 
 	private function file(int $id, string $name, int $mtime): File {
@@ -96,6 +100,16 @@ class SenderTest extends TestCase {
 
 		$this->assertSame(2, $this->sender()->run(1000));
 		$this->assertSame([1, 3], $this->sent);
+	}
+
+	public function testNothingIsSentWhileTheFilingAccountCannotAct(): void {
+		$this->file(1, 'waiting.pdf', 100);
+		$this->client->method('filingForFile')->willReturn(null);
+		$this->sends();
+		$this->accountCanAct = false;
+
+		$this->assertSame(0, $this->sender()->run(1000));
+		$this->assertSame([], $this->sent, 'it waits in the intake folder');
 	}
 
 	public function testOneDocumentReadLaterDoesNotHoldUpTheOthers(): void {

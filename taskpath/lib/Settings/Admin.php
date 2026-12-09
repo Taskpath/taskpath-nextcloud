@@ -6,9 +6,11 @@ namespace OCA\Taskpath\Settings;
 
 use OCA\Taskpath\AppInfo\Application;
 use OCA\Taskpath\Service\Connection;
+use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\LearnedRules;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
@@ -23,6 +25,8 @@ class Admin implements ISettings {
 		private IRequest $request,
 		private TaskpathClient $client,
 		private LearnedRules $rules,
+		private FilingAccount $filingAccount,
+		private IL10N $l,
 	) {
 	}
 
@@ -31,12 +35,15 @@ class Admin implements ISettings {
 		Util::addStyle(Application::APP_ID, 'taskpath');
 		Util::addTranslations(Application::APP_ID);
 		Util::addScript(Application::APP_ID, 'admin');
-		$owner = $this->connection->owner();
+		$account = $this->connection->filingAccount();
+		$uid = (string)$this->session->getUser()?->getUID();
 		return new TemplateResponse(Application::APP_ID, 'admin', [
 			'connected' => $this->connection->isConnected(),
 			'ready' => $this->connection->isReady(),
-			'is_owner' => $owner === null || $owner === $this->session->getUser()?->getUID(),
-			'owner' => $owner,
+			// Who set it up and changes the archive: the filing account (0054).
+			'is_owner' => $account === null || $account === $uid,
+			'owner' => $this->filingAccount->displayName(),
+			'filing_account' => $this->filingAccount(),
 			'workspace' => $this->connection->workspace(),
 			'workspace_url' => $this->connection->workspaceUrl(),
 			'archive' => $this->connection->archivePath(),
@@ -46,6 +53,29 @@ class Admin implements ISettings {
 			'autonomy' => $this->autonomy(),
 			'profile' => $this->profile(),
 		], '');
+	}
+
+	/**
+	 * The filing account (0054): who it is, what's wrong if anything, and the
+	 * people it could be, for those who may change it.
+	 */
+	private function filingAccount(): array {
+		if (!$this->connection->isReady()) {
+			return [];
+		}
+		$problem = $this->filingAccount->problem();
+		$uid = (string)$this->session->getUser()?->getUID();
+		$mayChange = $this->filingAccount->mayChange($uid);
+		return [
+			'uid' => $this->filingAccount->uid(),
+			'name' => $this->filingAccount->displayName(),
+			'problem' => $problem === '' ? '' : $this->filingAccount->explain($problem, $this->l),
+			'consequence' => $problem === '' ? '' : $this->filingAccount->consequence($this->l),
+			'may_change' => $mayChange,
+			'people' => $mayChange ? array_map(fn (array $person) => $person + [
+				'why_not' => $person['problem'] === null ? '' : $this->filingAccount->explain($person['problem'], $this->l, $person['name']),
+			], $this->filingAccount->candidates()) : [],
+		];
 	}
 
 	/** What has earned or been granted filing by itself; empty if Taskpath can't be reached. */

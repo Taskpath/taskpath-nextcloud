@@ -17,6 +17,9 @@ return [
 		['name' => 'connect#callback', 'url' => '/connect', 'verb' => 'GET'],
 		['name' => 'connect#setup', 'url' => '/connect/setup', 'verb' => 'POST'],
 		['name' => 'connect#disconnect', 'url' => '/connect', 'verb' => 'DELETE'],
+		// The filing account background work acts as (0054).
+		['name' => 'filing_account#show', 'url' => '/api/filing-account', 'verb' => 'GET'],
+		['name' => 'filing_account#change', 'url' => '/api/filing-account', 'verb' => 'POST'],
 		// The Files sidebar and notifications.
 		['name' => 'filing#show', 'url' => '/filing', 'verb' => 'GET'],
 		['name' => 'filing#approve', 'url' => '/filing/{id}/approve', 'verb' => 'POST'],

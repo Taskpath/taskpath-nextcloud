@@ -90,7 +90,7 @@ class ConnectController extends Controller {
 	 */
 	public function setup(string $archive = ''): DataResponse {
 		$uid = $this->session->getUser()->getUID();
-		if (!$this->connection->isConnected() || $uid !== $this->connection->owner()) {
+		if (!$this->connection->isConnected() || $uid !== $this->connection->filingAccount()) {
 			return new DataResponse(['error' => $this->l->t('Connect first')], Http::STATUS_BAD_REQUEST);
 		}
 		$home = $this->root->getUserFolder($uid);

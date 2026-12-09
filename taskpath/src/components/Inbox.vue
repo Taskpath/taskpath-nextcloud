@@ -24,6 +24,9 @@
 			</div>
 		</header>
 
+		<FilingAccountNotice v-if="state.filing_account && state.filing_account.problem"
+			:account="state.filing_account" @changed="reload" />
+
 		<div class="inbox__cols">
 			<section :aria-label="t('taskpath', 'Arrived')">
 				<div class="col-title">
@@ -87,7 +90,13 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import DocumentRow from './DocumentRow.vue'
 import FiledItem from './FiledItem.vue'
+import FilingAccountNotice from './FilingAccountNotice.vue'
 import { api } from '../api.js'
+
+/** The filing account was changed here: show the page as it is now. */
+function reload() {
+	window.location.reload()
+}
 
 const props = defineProps({ state: { type: Object, required: true } })
 

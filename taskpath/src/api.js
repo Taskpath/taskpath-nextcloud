@@ -29,4 +29,6 @@ export const api = {
 	undo: (id) => call('post', `/filing/${id}/undo`),
 	grant: (type) => call('post', `/autonomy/${encodeURIComponent(type)}`),
 	decline: (type) => call('post', `/autonomy/${encodeURIComponent(type)}/decline`),
+	filingAccount: () => call('get', '/api/filing-account'),
+	changeFilingAccount: (uid) => call('post', '/api/filing-account', { uid }),
 }

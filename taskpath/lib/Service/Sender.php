@@ -31,6 +31,7 @@ class Sender {
 		private TaskpathClient $client,
 		private Uploader $uploader,
 		private Pace $pace,
+		private FilingAccount $filingAccount,
 		private IRootFolder $root,
 		private ILockingProvider $locks,
 		private LoggerInterface $logger,
@@ -41,6 +42,10 @@ class Sender {
 	public function run(?int $now = null): int {
 		$now ??= time();
 		if (!$this->connection->isReady() || $now < $this->pace->notBefore()) {
+			return 0;
+		}
+		// Sent as the filing account (0054): while it can't act, documents wait in the folder.
+		if (!$this->filingAccount->check()) {
 			return 0;
 		}
 		try {
@@ -189,12 +194,12 @@ class Sender {
 	}
 
 	private function intake(): ?Folder {
-		$owner = $this->connection->owner();
+		$account = $this->connection->filingAccount();
 		$intakeId = $this->connection->intakeId();
-		if ($owner === null || $intakeId === null) {
+		if ($account === null || $intakeId === null) {
 			return null;
 		}
-		$folder = $this->root->getUserFolder($owner)->getById($intakeId)[0] ?? null;
+		$folder = $this->root->getUserFolder($account)->getById($intakeId)[0] ?? null;
 		return $folder instanceof Folder ? $folder : null;
 	}
 }
