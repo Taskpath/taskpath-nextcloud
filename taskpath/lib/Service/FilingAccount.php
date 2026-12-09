@@ -188,7 +188,11 @@ class FilingAccount {
 		return $l->t('New documents aren\'t sent to Taskpath and nothing is filed automatically until someone picks another filing account. Nothing is lost: documents wait in the intake folder, and approving by hand still works.');
 	}
 
-	/** The state Taskpath shows and mails about, sent once per change. */
+	/**
+	 * The state Taskpath shows and mails about, sent once per change. Taskpath gets the filing
+	 * account's name only, never the names of the people who can fix it: they are told here, in
+	 * Nextcloud.
+	 */
 	private function report(string $problem): void {
 		$state = $problem === '' ? 'ok' : 'needs_attention';
 		$told = $state . ($problem === '' ? '' : ':' . $problem) . ':' . (string)$this->uid();
@@ -199,7 +203,6 @@ class FilingAccount {
 		$update = ['filing_account' => $state, 'filing_account_name' => $this->displayName()];
 		if ($problem !== '') {
 			$update['filing_account_reason'] = $this->explain($problem, $l) . ' ' . $this->consequence($l);
-			$update['filing_account_fixers'] = array_slice(array_map(fn (IUser $user) => $user->getDisplayName() ?: $user->getUID(), $this->told()), 0, 5);
 		}
 		try {
 			$this->client->updateConnection($update);

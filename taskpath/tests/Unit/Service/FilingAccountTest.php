@@ -213,7 +213,8 @@ class FilingAccountTest extends TestCase {
 		$this->assertSame('needs_attention', $this->updates[1]['filing_account']);
 		$this->assertStringContainsString('Anna de Vries can no longer see the intake folder Finance/To file', $this->updates[1]['filing_account_reason']);
 		$this->assertStringContainsString('approving by hand still works', $this->updates[1]['filing_account_reason']);
-		$this->assertSame(['Bob'], $this->updates[1]['filing_account_fixers']);
+		$this->assertSame('Anna de Vries', $this->updates[1]['filing_account_name']);
+		$this->assertArrayNotHasKey('filing_account_fixers', $this->updates[1], 'the people who can fix it are told in Nextcloud only');
 
 		// Bob picks himself.
 		$service->change('bob', 'bob');
