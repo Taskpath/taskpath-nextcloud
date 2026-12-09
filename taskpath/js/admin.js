@@ -1,4 +1,4 @@
-/* Taskpath admin settings: connect, choose the archive folder, disconnect. */
+/* Taskpath admin settings: connect, choose the archive folder, pick the filing account, disconnect. */
 (function () {
 	'use strict'
 	const t = (text, vars) => window.t('taskpath', text, vars)
@@ -60,6 +60,19 @@
 					window.OC.Notification.showTemporary(error.message)
 				}
 			})
+		})
+		// The filing account (0054): someone who manages the folder picks another.
+		document.getElementById('taskpath-filing-account-save')?.addEventListener('click', async (event) => {
+			const pick = document.getElementById('taskpath-filing-account-pick')
+			const note = document.getElementById('taskpath-filing-account-status')
+			event.target.disabled = true
+			try {
+				await call('POST', '/api/filing-account', { uid: pick.value })
+				window.location.reload()
+			} catch (error) {
+				event.target.disabled = false
+				if (note) note.textContent = error.message
+			}
 		})
 		// Still learning (a few seconds after setup): look again shortly.
 		if (document.getElementById('taskpath-learning')) setTimeout(() => window.location.reload(), 3000)

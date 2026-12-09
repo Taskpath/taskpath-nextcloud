@@ -10,6 +10,7 @@ use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\AccessDenied;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\Filer;
+use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
@@ -37,6 +38,7 @@ class FilingController extends Controller {
 		private Filer $filer,
 		private IJobList $jobs,
 		private Access $access,
+		private FilingAccount $filingAccount,
 		private IUserSession $session,
 		private IL10N $l,
 	) {
@@ -101,7 +103,7 @@ class FilingController extends Controller {
 	#[NoAdminRequired]
 	public function grant(string $type): DataResponse {
 		return $this->guarded(function () use ($type) {
-			$this->ensure($this->access->isOwner($this->uid()), $this->l->t('Only the owner of the archive decides about automatic filing'));
+			$this->ensure($this->filingAccount->mayDecideAutomaticFiling($this->uid()), $this->l->t('Only the people who manage this folder decide about automatic filing'));
 			return $this->client->grantAutonomy($type, $this->person());
 		});
 	}
@@ -110,7 +112,7 @@ class FilingController extends Controller {
 	#[NoAdminRequired]
 	public function decline(string $type): DataResponse {
 		return $this->guarded(function () use ($type) {
-			$this->ensure($this->access->isOwner($this->uid()), $this->l->t('Only the owner of the archive decides about automatic filing'));
+			$this->ensure($this->filingAccount->mayDecideAutomaticFiling($this->uid()), $this->l->t('Only the people who manage this folder decide about automatic filing'));
 			$this->client->declineAutonomy($type);
 			return [];
 		});
@@ -120,7 +122,7 @@ class FilingController extends Controller {
 	#[NoAdminRequired]
 	public function revoke(string $type): DataResponse {
 		return $this->guarded(function () use ($type) {
-			$this->ensure($this->access->isOwner($this->uid()), $this->l->t('Only the owner of the archive decides about automatic filing'));
+			$this->ensure($this->filingAccount->mayDecideAutomaticFiling($this->uid()), $this->l->t('Only the people who manage this folder decide about automatic filing'));
 			$this->client->revokeAutonomy($type, $this->person());
 			return [];
 		});

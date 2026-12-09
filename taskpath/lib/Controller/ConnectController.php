@@ -6,11 +6,13 @@ namespace OCA\Taskpath\Controller;
 
 use OCA\Taskpath\AppInfo\Application;
 use OCA\Taskpath\Service\Connection;
+use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\Snapshot;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\RedirectResponse;
@@ -34,6 +36,7 @@ class ConnectController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private Connection $connection,
+		private FilingAccount $filingAccount,
 		private TaskpathClient $client,
 		private Snapshot $snapshot,
 		private IRootFolder $root,
@@ -87,11 +90,20 @@ class ConnectController extends Controller {
 	/**
 	 * "Where do your documents belong?": the archive folder. The intake folder is
 	 * created next to it, then the archive's names go to Taskpath to learn from.
+	 * The filing account chooses it, and so may the people who may change the
+	 * filing account (folder managers, admins; 9 December 2026), also from the
+	 * Taskpath page. The folder has to be in the filing account's view, because
+	 * background work runs as that account.
 	 */
+	#[NoAdminRequired]
 	public function setup(string $archive = ''): DataResponse {
 		$uid = $this->session->getUser()->getUID();
-		if (!$this->connection->isConnected() || $uid !== $this->connection->owner()) {
+		if (!$this->connection->isConnected()) {
 			return new DataResponse(['error' => $this->l->t('Connect first')], Http::STATUS_BAD_REQUEST);
+		}
+		if (!$this->filingAccount->mayChooseArchive($uid)) {
+			return new DataResponse(['error' => $this->l->t('Only the filing account and the people who manage this folder can choose another archive folder')],
+				Http::STATUS_FORBIDDEN);
 		}
 		$home = $this->root->getUserFolder($uid);
 		try {
@@ -103,6 +115,12 @@ class ConnectController extends Controller {
 			return new DataResponse(['error' => $this->l->t('Pick a folder')], Http::STATUS_BAD_REQUEST);
 		}
 		$parent = $archiveFolder->getId() === $home->getId() ? $home : $archiveFolder->getParent();
+		$asAccount = $uid === $this->connection->filingAccount();
+		if (!$asAccount && ($this->filingAccount->folderInView($archiveFolder->getId()) === null
+			|| $this->filingAccount->folderInView($parent->getId()) === null)) {
+			return new DataResponse(['error' => $this->l->t('The filing account (%1$s) can\'t see this folder. Pick a folder it can see, or change the filing account first.',
+				[$this->filingAccount->displayName()])], Http::STATUS_CONFLICT);
+		}
 		$intakeName = $this->l->t('To file');
 		$intake = $parent->nodeExists($intakeName) ? $parent->get($intakeName) : $parent->newFolder($intakeName);
 		if (!$intake instanceof Folder) {
@@ -111,9 +129,14 @@ class ConnectController extends Controller {
 
 		$sharedWith = $this->shareLikeArchive($archiveFolder, $intake, $uid);
 
-		$archivePath = $home->getRelativePath($archiveFolder->getPath());
-		$intakePath = $home->getRelativePath($intake->getPath());
+		// Paths as the filing account sees them: that's whose view background work uses.
+		$archivePath = $asAccount ? $home->getRelativePath($archiveFolder->getPath())
+			: $this->filingAccount->relativePath($this->filingAccount->folderInView($archiveFolder->getId()) ?? $archiveFolder);
+		$intakeInView = $asAccount ? null : $this->filingAccount->folderInView($intake->getId());
+		$intakePath = $intakeInView !== null ? $this->filingAccount->relativePath($intakeInView) : $home->getRelativePath($intake->getPath());
 		$this->connection->saveFolders($archiveFolder->getId(), $intake->getId(), $archivePath, $intakePath);
+		// The filing account is checked against the new folders right away.
+		$this->filingAccount->check();
 		try {
 			$this->client->updateConnection(['archive_path' => $archivePath, 'intake_path' => $intakePath,
 				'language' => $this->l->getLanguageCode()]);
