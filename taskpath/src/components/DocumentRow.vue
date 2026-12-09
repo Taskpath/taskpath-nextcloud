@@ -55,7 +55,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
-const props = defineProps({ doc: { type: Object, required: true }, archive: { type: String, default: '' } })
+const props = defineProps({ doc: { type: Object, required: true }, archive: { type: String, default: '' }, paused: { type: Boolean, default: false } })
 const emit = defineEmits(['approve', 'skip'])
 
 const REASONS = {
@@ -81,6 +81,8 @@ const facts = computed(() => Object.entries(LABELS).filter(([field]) => filing.v
 	.map(([field, label]) => ({ label: label(), value: filing.value.fields[field], quote: filing.value.evidence?.[field] })))
 
 const pill = computed(() => {
+	// Not sent yet. While filing is paused (design 0054) nothing is read, so it's waiting.
+	if (!filing.value && props.paused) return { kind: 'quiet', text: t('taskpath', 'Waiting: filing is paused') }
 	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Being read…') }
 	if (['pending', 'processing'].includes(status.value)) return { kind: 'busy', busy: true, text: t('taskpath', 'Reading…') }
 	if (['approved', 'executing'].includes(action.value.state)) return { kind: 'busy', busy: true, text: t('taskpath', 'Filing…') }

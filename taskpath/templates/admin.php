@@ -20,8 +20,8 @@
 			<button id="taskpath-connect" class="primary"><?php p($l->t('Connect to Taskpath')); ?></button>
 			<p class="taskpath-hint"><?php p($l->t('Opens Taskpath, where you sign in or create a free workspace. Takes a minute.')); ?></p>
 		</div>
-	<?php elseif (!$_['is_owner']): ?>
-		<p><?php p($l->t('Set up by %1$s, the filing account. Only they can choose another archive folder or disconnect.', [$_['owner']])); ?></p>
+	<?php elseif (!$_['may_choose_archive']): ?>
+		<p><?php p($l->t('Set up by %1$s, the filing account. The filing account and the people who manage this folder can choose another archive folder.', [$_['owner']])); ?></p>
 	<?php elseif (!$_['ready']): ?>
 		<div class="taskpath-step">
 			<p class="taskpath-ok"><?php p($l->t('Connected to %1$s', [$_['workspace']])); ?></p>
@@ -116,7 +116,7 @@
 		</div>
 	<?php endif; ?>
 
-	<?php if ($_['connected'] && $_['is_owner']): ?>
+	<?php if ($_['connected']): ?>
 		<p class="taskpath-disconnect">
 			<button id="taskpath-disconnect" class="taskpath-secondary"><?php p($l->t('Disconnect')); ?></button>
 			<span class="taskpath-hint"><?php p($l->t('Taskpath then deletes everything it holds about this folder.')); ?></span>

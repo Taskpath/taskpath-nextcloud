@@ -70,6 +70,8 @@ class InboxController extends Controller {
 			'is_admin' => $this->groups->isAdmin($uid),
 			// Who set it up and changes the archive: the filing account (0054).
 			'is_owner' => $account === null || $account === $uid,
+			// Who may choose another archive: the filing account, folder managers and admins (9 Dec).
+			'may_choose_archive' => $this->connection->isReady() && $this->filingAccount->mayChooseArchive($uid),
 			// The intake folder is shared with this person (0020): they get the page.
 			'has_access' => $this->access->intakeFor($uid) !== null,
 			'owner' => $this->filingAccount->displayName(),

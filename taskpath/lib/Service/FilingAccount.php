@@ -132,6 +132,39 @@ class FilingAccount {
 	}
 
 	/**
+	 * Who may choose another archive folder (Joachim, 9 December 2026): the
+	 * filing account itself, and the same people who may change the filing
+	 * account (folder managers, the owner of a folder of their own, admins).
+	 */
+	public function mayChooseArchive(string $uid): bool {
+		return $uid === $this->uid() || $this->mayChange($uid);
+	}
+
+	/**
+	 * The folder with this id as the filing account sees it, or null when it
+	 * doesn't see it. Background work runs as the filing account, so a new
+	 * archive has to be in its view.
+	 */
+	public function folderInView(int $id): ?Folder {
+		$uid = $this->uid();
+		if ($uid === null) {
+			return null;
+		}
+		foreach ($this->nodesFor($uid, $id) as $node) {
+			if ($node instanceof Folder) {
+				return $node;
+			}
+		}
+		return null;
+	}
+
+	/** A path relative to the filing account's files, as Taskpath records it. */
+	public function relativePath(Folder $folder): string {
+		$uid = (string)$this->uid();
+		return (string)$this->root->getUserFolder($uid)->getRelativePath($folder->getPath());
+	}
+
+	/**
 	 * Who may switch automatic filing on or off (0054 decision 1): whoever
 	 * manages the folder, and the filing account itself.
 	 */
