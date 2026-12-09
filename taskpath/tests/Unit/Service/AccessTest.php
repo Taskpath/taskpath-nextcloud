@@ -29,19 +29,24 @@ class AccessTest extends TestCase {
 		$connection->method('owner')->willReturn('anna');
 		$connection->method('intakeId')->willReturn(self::INTAKE);
 		$connection->method('archiveId')->willReturn(self::ARCHIVE);
+		$connection->method('intakePath')->willReturn('/Finance/Inbox');
+		$connection->method('archivePath')->willReturn('/Finance/Archief');
 
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(function (string $uid): Folder {
 			$home = $this->createMock(Folder::class);
 			$home->method('getById')->willReturnCallback(fn (int $id): array => $this->views[$uid][$id] ?? []);
+			$home->method('getRelativePath')->willReturnCallback(
+				fn (string $path): ?string => str_starts_with($path, "/$uid/files/") ? substr($path, strlen("/$uid/files")) : null);
 			return $home;
 		});
 		$this->access = new Access($root, $connection);
 	}
 
-	private function folder(int $id, bool $creatable = true, bool $readable = true, array $children = []): Folder {
+	private function folder(int $id, bool $creatable = true, bool $readable = true, array $children = [], string $path = ''): Folder {
 		$folder = $this->createMock(Folder::class);
 		$folder->method('getId')->willReturn($id);
+		$folder->method('getPath')->willReturn($path);
 		$folder->method('isReadable')->willReturn($readable);
 		$folder->method('isCreatable')->willReturn($creatable);
 		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($children[$name]));
@@ -49,9 +54,10 @@ class AccessTest extends TestCase {
 		return $folder;
 	}
 
-	private function file(int $id, bool $readable = true, bool $deletable = true): File {
+	private function file(int $id, bool $readable = true, bool $deletable = true, string $path = ''): File {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn($id);
+		$file->method('getPath')->willReturn($path);
 		$file->method('isReadable')->willReturn($readable);
 		$file->method('isDeletable')->willReturn($deletable);
 		return $file;
@@ -154,6 +160,70 @@ class AccessTest extends TestCase {
 		$this->assertFalse($this->access->canUndo('bob', $filing), 'read-only in the archive');
 		$this->assertTrue($this->access->canUndo('carol', $filing));
 		$this->assertFalse($this->access->canUndo('dave', $filing), 'cannot put it back in the intake folder');
+	}
+
+	/**
+	 * A team folder (design 0054): every member sees the same folders, ids and
+	 * all. Bob's own view of the archive: Administratie/Inkoop (id 22).
+	 */
+	private function bobsArchive(bool $creatable = true): void {
+		$inkoop = $this->folder(22, creatable: $creatable);
+		$administratie = $this->folder(21, creatable: $creatable, children: ['Inkoop' => $inkoop]);
+		$this->sees('bob', self::ARCHIVE, $this->folder(self::ARCHIVE, creatable: $creatable, children: ['Administratie' => $administratie]));
+		$this->sees('bob', 21, $administratie);
+		$this->sees('bob', 22, $inkoop);
+	}
+
+	public function testATeamFolderStillWorksWhenThePersonWhoConnectedLeaves(): void {
+		$this->bobsArchive(); // anna, who connected, left the group: she sees nothing
+
+		$this->assertTrue($this->access->canFileInto('bob', 'Administratie/Inkoop'));
+		[$folder, $missing] = $this->access->destinationFor('bob', 'Administratie/Inkoop/2026');
+		$this->assertSame(22, $folder->getId());
+		$this->assertSame(['2026'], $missing);
+	}
+
+	public function testReadOnlyInTheirOwnViewIsStillNotEnough(): void {
+		$this->bobsArchive(creatable: false);
+
+		$this->assertFalse($this->access->canFileInto('bob', 'Administratie/Inkoop'));
+	}
+
+	public function testAFolderHiddenByTheAclIsNotOneToCreateAgain(): void {
+		$this->archive(); // anna still sees Administratie/Inkoop and Personeel
+		// Bob sees the archive, but the team folder's ACL hides Personeel from him.
+		$this->sees('bob', self::ARCHIVE, $this->folder(self::ARCHIVE, children: ['Administratie' => $this->folder(21)]));
+
+		$this->assertFalse($this->access->canFileInto('bob', 'Personeel'));
+		$this->assertFalse($this->access->canFileInto('bob', 'Personeel/2026'));
+		$this->assertTrue($this->access->canFileInto('bob', 'Nieuw'), 'a folder nobody has yet he may create');
+	}
+
+	public function testAShareOfOnlyASubfolderNeedsTheOwnerToStillSeeTheArchive(): void {
+		$this->sees('bob', 22, $this->folder(22)); // and anna no longer sees anything
+
+		$this->assertFalse($this->access->canFileInto('bob', 'Administratie/Inkoop'));
+	}
+
+	public function testThePathIsTheOwnersWhileTheyStillSeeIt(): void {
+		$this->sees('anna', 5, $this->file(5, path: '/anna/files/Finance/Archief/Inkoop/factuur.pdf'));
+		$this->sees('bob', 5, $this->file(5, path: '/bob/files/Finance/Archief/Inkoop/factuur.pdf'));
+
+		$this->assertSame('/Finance/Archief/Inkoop/factuur.pdf', $this->access->ownerPath(5, 'bob'));
+	}
+
+	public function testWhenTheOwnerLostAccessThePathComesFromThePersonsViewUnderTheRecordedFolder(): void {
+		// A shared personal folder, mounted for bob under another name.
+		$this->sees('bob', self::ARCHIVE, $this->folder(self::ARCHIVE, path: '/bob/files/Archief (anna)'));
+		$this->sees('bob', self::INTAKE, $this->folder(self::INTAKE, path: '/bob/files/Inbox (anna)'));
+		$this->sees('bob', 5, $this->file(5, path: '/bob/files/Archief (anna)/Inkoop/factuur.pdf'));
+		$this->sees('bob', 6, $this->file(6, path: '/bob/files/Inbox (anna)/scan.pdf'));
+		$this->sees('bob', 7, $this->file(7, path: '/bob/files/Elders/notes.pdf'));
+
+		$this->assertSame('/Finance/Archief/Inkoop/factuur.pdf', $this->access->ownerPath(5, 'bob'));
+		$this->assertSame('/Finance/Inbox/scan.pdf', $this->access->ownerPath(6, 'bob'));
+		$this->assertNull($this->access->ownerPath(7, 'bob'), 'outside the intake and the archive');
+		$this->assertNull($this->access->ownerPath(5), 'nobody to ask');
 	}
 
 	public function testOnlyTheArchiveOwnerDecidesAboutAutonomy(): void {

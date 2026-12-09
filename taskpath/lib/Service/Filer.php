@@ -54,7 +54,7 @@ class Filer {
 		$name = $this->freeName($target, $this->cleanName((string)$action['name']));
 		$moved = $file->move($target->getPath() . '/' . $name);
 		$this->marker->clear((string)$moved->getId());
-		$path = $this->access->ownerPath($moved->getId()) ?? $moved->getName();
+		$path = $this->access->ownerPath($moved->getId(), $decider) ?? $moved->getName();
 		$this->publish(!empty($action['by_itself']) ? 'filed_itself' : 'filed', $moved->getId(), $moved->getName(), $path,
 			dirname($path), $person);
 		return $path;
@@ -67,7 +67,7 @@ class Filer {
 	 */
 	public function returnToIntake(int $fileId, string $originalName, string $person, string $decider): string {
 		$archivePath = $this->connection->archivePath();
-		$current = $this->access->ownerPath($fileId);
+		$current = $this->access->ownerPath($fileId, $decider);
 		$file = $this->access->movableFor($decider, $fileId);
 		$intake = $this->access->intakeFor($decider);
 		if ($file === null || $current === null || !str_starts_with($current, rtrim($archivePath, '/') . '/')) {
@@ -78,7 +78,7 @@ class Filer {
 		}
 		self::$returning[$fileId] = true;
 		$moved = $file->move($intake->getPath() . '/' . $this->freeName($intake, $this->cleanName($originalName)));
-		$path = $this->access->ownerPath($moved->getId()) ?? $moved->getName();
+		$path = $this->access->ownerPath($moved->getId(), $decider) ?? $moved->getName();
 		$this->publish('undone', $moved->getId(), $moved->getName(), $path, $this->connection->intakePath(), $person);
 		return $path;
 	}

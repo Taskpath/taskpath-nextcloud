@@ -48,8 +48,9 @@ class Access {
 	/**
 	 * Can this person put a document in this folder under the archive: create a
 	 * file there, or create the missing folders in the deepest one that exists.
-	 * The folder is found through the owner's archive, then looked up by id as
-	 * this person, so a share of just that subfolder counts too.
+	 * The folder is found in this person's own view of the archive (design 0054),
+	 * so it keeps working when the person who connected leaves a team folder. A
+	 * share of just that subfolder counts too.
 	 */
 	public function canFileInto(string $uid, string $folder): bool {
 		return $this->destinationFor($uid, $folder) !== null;
@@ -63,12 +64,55 @@ class Access {
 	 * @return array{0: Folder, 1: string[]}|null
 	 */
 	public function destinationFor(string $uid, string $folder): ?array {
-		$owner = $this->connection->owner();
-		$target = $owner ? $this->nodeFor($owner, $this->connection->archiveId()) : null;
-		if (!$target instanceof Folder) {
-			return null;
-		}
 		$segments = array_values(array_filter(array_map('trim', explode('/', $folder)), fn ($s) => $s !== ''));
+		// As this person: their own view of the archive, then down the path.
+		$owner = $this->connection->owner();
+		$ownersArchive = $owner && $owner !== $uid ? $this->nodeFor($owner, $this->connection->archiveId()) : null;
+		foreach ($this->nodesFor($uid, $this->connection->archiveId()) as $archive) {
+			if ($archive instanceof Folder) {
+				$destination = $this->destinationBelow($uid, $archive, $segments);
+				// A folder that exists but is hidden from them (team folder ACL) isn't
+				// one to create again: if the owner still sees deeper, they can't file there.
+				if ($destination !== null && $destination[1] !== [] && $ownersArchive instanceof Folder
+					&& $this->existingDepth($ownersArchive, $segments) > count($segments) - count($destination[1])) {
+					return null;
+				}
+				if ($destination !== null) {
+					return $destination;
+				}
+			}
+		}
+		// They see only a subfolder of the archive (a share of its own), or their view
+		// stops short of it. Then the path can only be walked through the owner's view,
+		// if the owner still has one; the folder is still looked up by id as them.
+		return $ownersArchive instanceof Folder ? $this->destinationBelow($uid, $ownersArchive, $segments) : null;
+	}
+
+	/** @param string[] $segments How many of these folders exist, from the top. */
+	private function existingDepth(Folder $folder, array $segments): int {
+		$depth = 0;
+		foreach ($segments as $segment) {
+			if (!$folder->nodeExists($segment)) {
+				break;
+			}
+			$next = $folder->get($segment);
+			if (!$next instanceof Folder) {
+				break;
+			}
+			$folder = $next;
+			$depth++;
+		}
+		return $depth;
+	}
+
+	/**
+	 * Walks down from the archive as far as the folders exist, then finds that
+	 * deepest folder by id as this person, in a view they can add to.
+	 *
+	 * @param string[] $segments
+	 * @return array{0: Folder, 1: string[]}|null
+	 */
+	private function destinationBelow(string $uid, Folder $target, array $segments): ?array {
 		while ($segments !== [] && $target->nodeExists($segments[0])) {
 			$next = $target->get($segments[0]);
 			if (!$next instanceof Folder) {
@@ -95,11 +139,38 @@ class Access {
 		return null;
 	}
 
-	/** The owner's path for a node (what Taskpath records), from wherever it was moved. */
-	public function ownerPath(int $id): ?string {
+	/**
+	 * The owner's path for a node (what Taskpath records), from wherever it was
+	 * moved. When the owner no longer sees it (they left the team folder, or lost
+	 * the share), it's worked out from this person's view instead: the node's place
+	 * under the intake or the archive, put under the paths Taskpath already has for
+	 * those folders. So the path means the same whoever looked it up.
+	 */
+	public function ownerPath(int $id, ?string $uid = null): ?string {
 		$owner = $this->connection->owner();
 		$node = $owner ? $this->nodeFor($owner, $id) : null;
-		return $node ? $this->root->getUserFolder($owner)->getRelativePath($node->getPath()) : null;
+		if ($node) {
+			return $this->root->getUserFolder($owner)->getRelativePath($node->getPath());
+		}
+		return $uid !== null && $uid !== $owner ? $this->pathAsSeenBy($uid, $id) : null;
+	}
+
+	private function pathAsSeenBy(string $uid, int $id): ?string {
+		$bases = [
+			[$this->connection->archiveId(), $this->connection->archivePath()],
+			[$this->connection->intakeId(), $this->connection->intakePath()],
+		];
+		foreach ($this->nodesFor($uid, $id) as $node) {
+			foreach ($bases as [$folderId, $recorded]) {
+				foreach ($this->nodesFor($uid, $folderId) as $folder) {
+					$prefix = rtrim($folder->getPath(), '/') . '/';
+					if (str_starts_with($node->getPath(), $prefix)) {
+						return rtrim($recorded, '/') . '/' . substr($node->getPath(), strlen($prefix));
+					}
+				}
+			}
+		}
+		return null;
 	}
 
 	/** Approve, change or skip: read the document, and file it where it's going. */
