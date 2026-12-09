@@ -64,17 +64,40 @@ class Access {
 	 * @return array{0: Folder, 1: string[]}|null
 	 */
 	public function destinationFor(string $uid, string $folder): ?array {
+		$destination = $this->findDestination($uid, $folder);
+		// The intake folder can sit inside the archive (a team folder, design 0054):
+		// filing into it, or below it, would put the document back where it came from.
+		return $destination !== null && $this->isInIntake($uid, $destination[0]) ? null : $destination;
+	}
+
+	/** Whether this folder, under the archive, is the intake folder or inside it: refused, with that reason. */
+	public function isIntakeDestination(string $uid, string $folder): bool {
+		$destination = $this->findDestination($uid, $folder);
+		return $destination !== null && $this->isInIntake($uid, $destination[0]);
+	}
+
+	private function isInIntake(string $uid, Folder $folder): bool {
+		foreach ($this->nodesFor($uid, $this->connection->intakeId()) as $intake) {
+			if ($folder->getId() === $intake->getId() || str_starts_with($folder->getPath(), rtrim($intake->getPath(), '/') . '/')) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** @return array{0: Folder, 1: string[]}|null */
+	private function findDestination(string $uid, string $folder): ?array {
 		$segments = array_values(array_filter(array_map('trim', explode('/', $folder)), fn ($s) => $s !== ''));
 		// As this person: their own view of the archive, then down the path.
-		$owner = $this->connection->owner();
-		$ownersArchive = $owner && $owner !== $uid ? $this->nodeFor($owner, $this->connection->archiveId()) : null;
+		$account = $this->connection->filingAccount();
+		$accountsArchive = $account && $account !== $uid ? $this->nodeFor($account, $this->connection->archiveId()) : null;
 		foreach ($this->nodesFor($uid, $this->connection->archiveId()) as $archive) {
 			if ($archive instanceof Folder) {
 				$destination = $this->destinationBelow($uid, $archive, $segments);
-				// A folder that exists but is hidden from them (team folder ACL) isn't
-				// one to create again: if the owner still sees deeper, they can't file there.
-				if ($destination !== null && $destination[1] !== [] && $ownersArchive instanceof Folder
-					&& $this->existingDepth($ownersArchive, $segments) > count($segments) - count($destination[1])) {
+				// A folder that exists but is hidden from them (team folder ACL) isn't one
+				// to create again: if the filing account sees deeper, they can't file there.
+				if ($destination !== null && $destination[1] !== [] && $accountsArchive instanceof Folder
+					&& $this->existingDepth($accountsArchive, $segments) > count($segments) - count($destination[1])) {
 					return null;
 				}
 				if ($destination !== null) {
@@ -83,9 +106,10 @@ class Access {
 			}
 		}
 		// They see only a subfolder of the archive (a share of its own), or their view
-		// stops short of it. Then the path can only be walked through the owner's view,
-		// if the owner still has one; the folder is still looked up by id as them.
-		return $ownersArchive instanceof Folder ? $this->destinationBelow($uid, $ownersArchive, $segments) : null;
+		// stops short of it. Then the path can only be walked through the filing
+		// account's view, while it has one (FilingAccount checks it and asks for
+		// another when it doesn't); the folder is still looked up by id as them.
+		return $accountsArchive instanceof Folder ? $this->destinationBelow($uid, $accountsArchive, $segments) : null;
 	}
 
 	/** @param string[] $segments How many of these folders exist, from the top. */
@@ -140,19 +164,20 @@ class Access {
 	}
 
 	/**
-	 * The owner's path for a node (what Taskpath records), from wherever it was
-	 * moved. When the owner no longer sees it (they left the team folder, or lost
-	 * the share), it's worked out from this person's view instead: the node's place
-	 * under the intake or the archive, put under the paths Taskpath already has for
-	 * those folders. So the path means the same whoever looked it up.
+	 * The path Taskpath records for a node, from wherever it was moved: as the
+	 * filing account sees it. When the filing account no longer sees it (it left
+	 * the team folder, or lost the share), it's worked out from this person's view
+	 * instead: the node's place under the intake or the archive, put under the
+	 * paths Taskpath already has for those folders. So the path means the same
+	 * whoever looked it up.
 	 */
-	public function ownerPath(int $id, ?string $uid = null): ?string {
-		$owner = $this->connection->owner();
-		$node = $owner ? $this->nodeFor($owner, $id) : null;
+	public function recordedPath(int $id, ?string $uid = null): ?string {
+		$account = $this->connection->filingAccount();
+		$node = $account ? $this->nodeFor($account, $id) : null;
 		if ($node) {
-			return $this->root->getUserFolder($owner)->getRelativePath($node->getPath());
+			return $this->root->getUserFolder($account)->getRelativePath($node->getPath());
 		}
-		return $uid !== null && $uid !== $owner ? $this->pathAsSeenBy($uid, $id) : null;
+		return $uid !== null && $uid !== $account ? $this->pathAsSeenBy($uid, $id) : null;
 	}
 
 	private function pathAsSeenBy(string $uid, int $id): ?string {
@@ -186,10 +211,6 @@ class Access {
 	public function canUndo(string $uid, array $filing): bool {
 		$intake = $this->intakeFor($uid);
 		return $intake !== null && $intake->isCreatable() && $this->movableFor($uid, (int)$filing['file_id']) !== null;
-	}
-
-	public function isOwner(string $uid): bool {
-		return $uid === $this->connection->owner();
 	}
 
 	private function nodeFor(string $uid, ?int $id): ?Node {

@@ -21,6 +21,7 @@ class Syncer {
 		private Filer $filer,
 		private IManager $notifications,
 		private Marker $marker,
+		private FilingAccount $filingAccount,
 		private IUserManager $users,
 		private IUserSession $session,
 		private LoggerInterface $logger,
@@ -63,7 +64,7 @@ class Syncer {
 	private function notify(array $filing): void {
 		$notification = $this->notifications->createNotification();
 		$notification->setApp(Application::APP_ID)
-			->setUser((string)$this->connection->owner())
+			->setUser((string)$this->connection->filingAccount())
 			->setDateTime(new \DateTime())
 			->setObject('filing', (string)$filing['id'])
 			->setSubject($filing['status'] === 'needs_look' ? 'needs_look' : 'proposal', [
@@ -87,18 +88,22 @@ class Syncer {
 	 * on every refresh so automatic filing shows up within seconds.
 	 */
 	public function fileApprovedElsewhere(): void {
+		// Approved by earned autonomy or in Taskpath, not by someone here: the move
+		// runs as the filing account, with its access (0054). While it can't act,
+		// these wait (claimed by nobody) until someone picks another.
+		if (!$this->filingAccount->check()) {
+			return;
+		}
 		$actions = $this->client->approvedActions();
 		if ($actions === []) {
 			return;
 		}
-		// Approved by earned autonomy or in Taskpath, not by someone here: the move
-		// runs as the archive's owner, with their access (0020 §3). That's also who
-		// Nextcloud names as having moved it, whether this runs in a background job
-		// or during someone else's page refresh; their session comes back after.
-		$owner = $this->users->get((string)$this->connection->owner());
+		// That's also who Nextcloud names as having moved it, whether this runs in a
+		// background job or during someone else's page refresh; their session comes back after.
+		$account = $this->users->get((string)$this->connection->filingAccount());
 		$previous = $this->session->getUser();
-		if ($owner !== null) {
-			$this->session->setVolatileActiveUser($owner);
+		if ($account !== null) {
+			$this->session->setVolatileActiveUser($account);
 		}
 		try {
 			foreach ($actions as $action) {
@@ -107,10 +112,10 @@ class Syncer {
 					continue;
 				}
 				$this->execute($claimed, !empty($claimed['by_itself']) ? '' : (string)($claimed['approved_by'] ?? ''),
-					(string)$this->connection->owner());
+					(string)$this->connection->filingAccount());
 			}
 		} finally {
-			if ($owner !== null) {
+			if ($account !== null) {
 				$this->session->setVolatileActiveUser($previous);
 			}
 		}

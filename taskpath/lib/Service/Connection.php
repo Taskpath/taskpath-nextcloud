@@ -10,7 +10,8 @@ use OCP\Security\ICrypto;
 
 /**
  * What this Nextcloud knows about its link to Taskpath: the API token (encrypted),
- * whose intake folder it is, and which folders. One connection per instance.
+ * the filing account background work acts as (design 0054), and which folders.
+ * One connection per instance.
  */
 class Connection {
 	public const DEFAULT_URL = 'https://app.taskpath.eu';
@@ -64,11 +65,20 @@ class Connection {
 		}
 	}
 
-	public function saveToken(string $token, string $workspace, string $workspaceUrl, string $owner): void {
+	public function saveToken(string $token, string $workspace, string $workspaceUrl, string $filingAccount): void {
 		$this->config->setValueString(Application::APP_ID, 'token', $this->crypto->encrypt($token), sensitive: true);
 		$this->config->setValueString(Application::APP_ID, 'workspace', $workspace);
 		$this->config->setValueString(Application::APP_ID, 'workspace_url', $workspaceUrl);
-		$this->config->setValueString(Application::APP_ID, 'owner', $owner);
+		$this->saveFilingAccount($filingAccount);
+	}
+
+	/**
+	 * The member background work acts as (design 0054): sending, the archive's
+	 * names, automatic filing. The person who connects, until someone picks
+	 * another. Stored under its old name, 'owner', so installs keep theirs.
+	 */
+	public function saveFilingAccount(string $uid): void {
+		$this->config->setValueString(Application::APP_ID, 'owner', $uid);
 	}
 
 	public function saveFolders(int $archiveId, int $intakeId, string $archivePath, string $intakePath): void {
@@ -98,7 +108,8 @@ class Connection {
 			$this->config->deleteKey(Application::APP_ID, 'url_kept');
 		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
-			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url'] as $key) {
+			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url',
+			'filing_account_problem', 'filing_account_reported'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
 		}
 	}
@@ -152,8 +163,30 @@ class Connection {
 		return $this->url() . $path . ($query ? '?' . $query : '');
 	}
 
-	public function owner(): ?string {
+	public function filingAccount(): ?string {
 		return $this->config->getValueString(Application::APP_ID, 'owner', '') ?: null;
+	}
+
+	/**
+	 * What's wrong with the filing account, as FilingAccount found it last
+	 * ('' when nothing is). Kept so the page, the admin page and the
+	 * notification say the same, and so each break is told once.
+	 */
+	public function filingAccountProblem(): string {
+		return $this->config->getValueString(Application::APP_ID, 'filing_account_problem', '');
+	}
+
+	public function saveFilingAccountProblem(string $problem): void {
+		$this->config->setValueString(Application::APP_ID, 'filing_account_problem', $problem);
+	}
+
+	/** The state Taskpath last heard ('ok' or 'needs_attention'), so it's told only of changes. */
+	public function filingAccountReported(): string {
+		return $this->config->getValueString(Application::APP_ID, 'filing_account_reported', '');
+	}
+
+	public function saveFilingAccountReported(string $state): void {
+		$this->config->setValueString(Application::APP_ID, 'filing_account_reported', $state);
 	}
 
 	public function workspace(): string {

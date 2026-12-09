@@ -20,8 +20,8 @@
 			<button id="taskpath-connect" class="primary"><?php p($l->t('Connect to Taskpath')); ?></button>
 			<p class="taskpath-hint"><?php p($l->t('Opens Taskpath, where you sign in or create a free workspace. Takes a minute.')); ?></p>
 		</div>
-	<?php elseif (!$_['is_owner']): ?>
-		<p><?php p($l->t('Connected by %1$s. Only they can change it.', [$_['owner']])); ?></p>
+	<?php elseif (!$_['may_choose_archive']): ?>
+		<p><?php p($l->t('Set up by %1$s, the filing account. The filing account and the people who manage this folder can choose another archive folder.', [$_['owner']])); ?></p>
 	<?php elseif (!$_['ready']): ?>
 		<div class="taskpath-step">
 			<p class="taskpath-ok"><?php p($l->t('Connected to %1$s', [$_['workspace']])); ?></p>
@@ -85,7 +85,38 @@
 		</div>
 	<?php endif; ?>
 
-	<?php if ($_['connected'] && $_['is_owner']): ?>
+	<?php if (!empty($_['filing_account'])): ?>
+		<?php $account = $_['filing_account']; ?>
+		<div class="taskpath-step" id="taskpath-filing-account">
+			<h3><?php p($l->t('Filing account')); ?></h3>
+			<?php if ($account['problem'] !== ''): ?>
+				<p class="taskpath-error"><?php p($account['problem']); ?></p>
+				<p><?php p($account['consequence']); ?></p>
+			<?php else: ?>
+				<p><?php p($l->t('Sending new documents to Taskpath, learning from the archive and automatic filing run as %1$s. Approving by hand runs as whoever approves.', [$account['name']])); ?></p>
+			<?php endif; ?>
+			<?php if ($account['may_change'] && $account['people'] !== []): ?>
+				<p>
+					<label for="taskpath-filing-account-pick"><?php p($l->t('Act as')); ?></label>
+					<select id="taskpath-filing-account-pick">
+						<?php foreach ($account['people'] as $person): ?>
+							<option value="<?php p($person['id']); ?>"
+								<?php if ($person['id'] === $account['uid']): ?>selected<?php endif; ?>
+								<?php if ($person['problem'] !== null): ?>disabled<?php endif; ?>
+								title="<?php p($person['why_not']); ?>"><?php p($person['problem'] === null ? $person['name'] : $l->t('%1$s (no access to the folders)', [$person['name']])); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<button id="taskpath-filing-account-save"><?php p($l->t('Use this account')); ?></button>
+				</p>
+				<p class="taskpath-hint"><?php p($l->t('Pick someone who sees the intake folder and may add to the archive. Their name appears in Activity for documents filed automatically.')); ?></p>
+				<p id="taskpath-filing-account-status" class="taskpath-hint" aria-live="polite"></p>
+			<?php elseif ($account['problem'] !== ''): ?>
+				<p class="taskpath-hint"><?php p($l->t('The people who manage this folder can pick another filing account.')); ?></p>
+			<?php endif; ?>
+		</div>
+	<?php endif; ?>
+
+	<?php if ($_['connected']): ?>
 		<p class="taskpath-disconnect">
 			<button id="taskpath-disconnect" class="taskpath-secondary"><?php p($l->t('Disconnect')); ?></button>
 			<span class="taskpath-hint"><?php p($l->t('Taskpath then deletes everything it holds about this folder.')); ?></span>

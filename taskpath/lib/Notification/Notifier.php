@@ -11,7 +11,10 @@ use OCP\Notification\INotification;
 use OCP\Notification\INotifier;
 use OCP\Notification\UnknownNotificationException;
 
-/** "A document is ready to file", with Approve right in the notification. */
+/**
+ * "A document is ready to file", with Approve right in the notification; and
+ * "filing has paused" when the filing account can't act (0054).
+ */
 class Notifier implements INotifier {
 	public function __construct(
 		private IFactory $l10nFactory,
@@ -36,6 +39,17 @@ class Notifier implements INotifier {
 		}
 		$l = $this->l10nFactory->get(Application::APP_ID, $languageCode);
 		$params = $notification->getSubjectParameters();
+		if ($notification->getSubject() === 'filing_account') {
+			$page = $this->urls->linkToRouteAbsolute('taskpath.page.index');
+			$notification->setIcon($this->urls->getAbsoluteURL($this->urls->imagePath(Application::APP_ID, 'app-dark.svg')))
+				->setLink($page)
+				->setParsedSubject($l->t('Taskpath has paused: pick another filing account'))
+				->setParsedMessage($l->t('%1$s can no longer act for Taskpath in this folder. Documents wait in the intake folder and approving by hand still works. Open Taskpath to pick another filing account.', [$params['name'] ?? '']));
+			$open = $notification->createAction();
+			$open->setLabel('open')->setParsedLabel($l->t('Open Taskpath'))->setPrimary(true)->setLink($page, 'WEB');
+			$notification->addParsedAction($open);
+			return $notification;
+		}
 		$open = $this->urls->linkToRouteAbsolute('files.View.showFile', ['fileid' => $params['file_id']]);
 		$notification->setIcon($this->urls->getAbsoluteURL($this->urls->imagePath(Application::APP_ID, 'app-dark.svg')))
 			->setLink($open);

@@ -26,7 +26,7 @@ class AccessTest extends TestCase {
 	protected function setUp(): void {
 		$connection = $this->createMock(Connection::class);
 		$connection->method('isReady')->willReturn(true);
-		$connection->method('owner')->willReturn('anna');
+		$connection->method('filingAccount')->willReturn('anna');
 		$connection->method('intakeId')->willReturn(self::INTAKE);
 		$connection->method('archiveId')->willReturn(self::ARCHIVE);
 		$connection->method('intakePath')->willReturn('/Finance/Inbox');
@@ -67,7 +67,7 @@ class AccessTest extends TestCase {
 		$this->views[$uid][$id] = $nodes;
 	}
 
-	/** The owner's archive: Administratie/Inkoop (id 22) and Personeel (id 23). */
+	/** The filing account's archive: Administratie/Inkoop (id 22) and Personeel (id 23). */
 	private function archive(): void {
 		$inkoop = $this->folder(22);
 		$administratie = $this->folder(21, children: ['Inkoop' => $inkoop]);
@@ -111,6 +111,26 @@ class AccessTest extends TestCase {
 
 		$this->assertTrue($this->access->canFileInto('bob', 'Administratie/Inkoop'));
 		$this->assertFalse($this->access->canFileInto('bob', 'Personeel'), 'no share of Personeel');
+	}
+
+	public function testTheIntakeInsideTheArchiveIsNoPlaceToFile(): void {
+		// A team folder as the archive, with the intake folder inside it (design 0054).
+		$sub = $this->folder(31, path: '/anna/files/Finance/To file/Old');
+		$intake = $this->folder(self::INTAKE, children: ['Old' => $sub], path: '/anna/files/Finance/To file');
+		$inkoop = $this->folder(22, path: '/anna/files/Finance/Inkoop');
+		$this->sees('anna', self::ARCHIVE, $this->folder(self::ARCHIVE, children: ['To file' => $intake, 'Inkoop' => $inkoop], path: '/anna/files/Finance'));
+		$this->sees('anna', self::INTAKE, $intake);
+		$this->sees('anna', 22, $inkoop);
+		$this->sees('anna', 31, $sub);
+
+		$this->assertTrue($this->access->canFileInto('anna', 'Inkoop'));
+		$this->assertFalse($this->access->canFileInto('anna', 'To file'));
+		$this->assertFalse($this->access->canFileInto('anna', 'To file/Old'));
+		$this->assertFalse($this->access->canFileInto('anna', 'To file/New'), 'not a new folder inside it either');
+		// Refused for that reason, not for lack of access (9 Dec QA run).
+		$this->assertTrue($this->access->isIntakeDestination('anna', 'To file'));
+		$this->assertTrue($this->access->isIntakeDestination('anna', 'To file/New'));
+		$this->assertFalse($this->access->isIntakeDestination('anna', 'Inkoop'));
 	}
 
 	public function testReadOnlyIsNotEnoughToFile(): void {
@@ -199,20 +219,20 @@ class AccessTest extends TestCase {
 		$this->assertTrue($this->access->canFileInto('bob', 'Nieuw'), 'a folder nobody has yet he may create');
 	}
 
-	public function testAShareOfOnlyASubfolderNeedsTheOwnerToStillSeeTheArchive(): void {
+	public function testAShareOfOnlyASubfolderNeedsTheFilingAccountToStillSeeTheArchive(): void {
 		$this->sees('bob', 22, $this->folder(22)); // and anna no longer sees anything
 
 		$this->assertFalse($this->access->canFileInto('bob', 'Administratie/Inkoop'));
 	}
 
-	public function testThePathIsTheOwnersWhileTheyStillSeeIt(): void {
+	public function testThePathIsTheFilingAccountsWhileItStillSeesIt(): void {
 		$this->sees('anna', 5, $this->file(5, path: '/anna/files/Finance/Archief/Inkoop/factuur.pdf'));
 		$this->sees('bob', 5, $this->file(5, path: '/bob/files/Finance/Archief/Inkoop/factuur.pdf'));
 
-		$this->assertSame('/Finance/Archief/Inkoop/factuur.pdf', $this->access->ownerPath(5, 'bob'));
+		$this->assertSame('/Finance/Archief/Inkoop/factuur.pdf', $this->access->recordedPath(5, 'bob'));
 	}
 
-	public function testWhenTheOwnerLostAccessThePathComesFromThePersonsViewUnderTheRecordedFolder(): void {
+	public function testWhenTheFilingAccountLostAccessThePathComesFromThePersonsViewUnderTheRecordedFolder(): void {
 		// A shared personal folder, mounted for bob under another name.
 		$this->sees('bob', self::ARCHIVE, $this->folder(self::ARCHIVE, path: '/bob/files/Archief (anna)'));
 		$this->sees('bob', self::INTAKE, $this->folder(self::INTAKE, path: '/bob/files/Inbox (anna)'));
@@ -220,14 +240,9 @@ class AccessTest extends TestCase {
 		$this->sees('bob', 6, $this->file(6, path: '/bob/files/Inbox (anna)/scan.pdf'));
 		$this->sees('bob', 7, $this->file(7, path: '/bob/files/Elders/notes.pdf'));
 
-		$this->assertSame('/Finance/Archief/Inkoop/factuur.pdf', $this->access->ownerPath(5, 'bob'));
-		$this->assertSame('/Finance/Inbox/scan.pdf', $this->access->ownerPath(6, 'bob'));
-		$this->assertNull($this->access->ownerPath(7, 'bob'), 'outside the intake and the archive');
-		$this->assertNull($this->access->ownerPath(5), 'nobody to ask');
-	}
-
-	public function testOnlyTheArchiveOwnerDecidesAboutAutonomy(): void {
-		$this->assertTrue($this->access->isOwner('anna'));
-		$this->assertFalse($this->access->isOwner('bob'));
+		$this->assertSame('/Finance/Archief/Inkoop/factuur.pdf', $this->access->recordedPath(5, 'bob'));
+		$this->assertSame('/Finance/Inbox/scan.pdf', $this->access->recordedPath(6, 'bob'));
+		$this->assertNull($this->access->recordedPath(7, 'bob'), 'outside the intake and the archive');
+		$this->assertNull($this->access->recordedPath(5), 'nobody to ask');
 	}
 }

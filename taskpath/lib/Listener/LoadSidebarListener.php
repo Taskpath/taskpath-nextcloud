@@ -13,7 +13,7 @@ use OCP\IUserSession;
 use OCP\Util;
 
 /**
- * Adds the "Taskpath" tab to the Files sidebar, for the intake folder's owner.
+ * Adds the "Taskpath" tab to the Files sidebar, for the filing account.
  *
  * @template-implements IEventListener<Event>
  */
@@ -27,7 +27,7 @@ class LoadSidebarListener implements IEventListener {
 
 	#[\Override]
 	public function handle(Event $event): void {
-		if (!$this->connection->isReady() || $this->session->getUser()?->getUID() !== $this->connection->owner()) {
+		if (!$this->connection->isReady() || $this->session->getUser()?->getUID() !== $this->connection->filingAccount()) {
 			return;
 		}
 		$this->initialState->provideInitialState('intake', [

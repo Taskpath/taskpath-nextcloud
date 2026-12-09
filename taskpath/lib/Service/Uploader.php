@@ -32,7 +32,7 @@ class Uploader {
 		if ($file === null) {
 			return null;
 		}
-		$home = $this->root->getUserFolder((string)$this->connection->owner());
+		$home = $this->root->getUserFolder((string)$this->connection->filingAccount());
 		$path = $home->getRelativePath($file->getPath()) ?? $file->getName();
 		$uid = $this->connection->dropper($file->getId());
 		$droppedBy = $uid === null ? null : ['id' => $uid, 'name' => $this->users->get($uid)?->getDisplayName() ?: $uid];
@@ -53,13 +53,13 @@ class Uploader {
 			$file->getName(), $stream, $file->getMimetype(), $droppedBy));
 	}
 
-	/** Still in the intake folder, as its owner sees it. */
+	/** Still in the intake folder, as the filing account sees it. */
 	public function intakeFile(int $fileId): ?File {
-		$owner = $this->connection->owner();
-		if ($owner === null || !$this->connection->isReady()) {
+		$account = $this->connection->filingAccount();
+		if ($account === null || !$this->connection->isReady()) {
 			return null;
 		}
-		$file = $this->root->getUserFolder($owner)->getById($fileId)[0] ?? null;
+		$file = $this->root->getUserFolder($account)->getById($fileId)[0] ?? null;
 		if (!$file instanceof File || $file->getParent()->getId() !== $this->connection->intakeId()) {
 			return null;
 		}

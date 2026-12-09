@@ -24,8 +24,9 @@ class Snapshot {
 	}
 
 	public function send(): array {
-		$owner = $this->connection->owner();
-		$archive = $owner ? ($this->root->getUserFolder($owner)->getById((int)$this->connection->archiveId())[0] ?? null) : null;
+		// As the filing account (0054): folders hidden from it aren't learned.
+		$account = $this->connection->filingAccount();
+		$archive = $account ? ($this->root->getUserFolder($account)->getById((int)$this->connection->archiveId())[0] ?? null) : null;
 		if (!$archive instanceof Folder) {
 			return [];
 		}

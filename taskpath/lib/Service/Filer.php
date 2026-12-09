@@ -33,8 +33,7 @@ class Filer {
 
 	/**
 	 * Moves the file as the person who decided (0020 §3), through their own view
-	 * of the folders, and returns its new path relative to the owner's home (what
-	 * Taskpath records). Checks once more, right before moving, that they may.
+	 * of the folders, and returns the path Taskpath records for it. Checks once more, right before moving, that they may.
 	 */
 	public function file(array $action, string $person, string $decider): string {
 		$this->segments((string)($action['folder'] ?? '')); // inside the archive, before looking anything up
@@ -54,7 +53,7 @@ class Filer {
 		$name = $this->freeName($target, $this->cleanName((string)$action['name']));
 		$moved = $file->move($target->getPath() . '/' . $name);
 		$this->marker->clear((string)$moved->getId());
-		$path = $this->access->ownerPath($moved->getId(), $decider) ?? $moved->getName();
+		$path = $this->access->recordedPath($moved->getId(), $decider) ?? $moved->getName();
 		$this->publish(!empty($action['by_itself']) ? 'filed_itself' : 'filed', $moved->getId(), $moved->getName(), $path,
 			dirname($path), $person);
 		return $path;
@@ -67,10 +66,14 @@ class Filer {
 	 */
 	public function returnToIntake(int $fileId, string $originalName, string $person, string $decider): string {
 		$archivePath = $this->connection->archivePath();
-		$current = $this->access->ownerPath($fileId, $decider);
+		$current = $this->access->recordedPath($fileId, $decider);
 		$file = $this->access->movableFor($decider, $fileId);
 		$intake = $this->access->intakeFor($decider);
-		if ($file === null || $current === null || !str_starts_with($current, rtrim($archivePath, '/') . '/')) {
+		// The intake folder can sit inside the archive (a team folder): a document
+		// already back in it isn't filed.
+		$intakePath = $this->connection->intakePath();
+		$inIntake = $current !== null && $intakePath !== '' && str_starts_with($current, rtrim($intakePath, '/') . '/');
+		if ($file === null || $current === null || $inIntake || !str_starts_with($current, rtrim($archivePath, '/') . '/')) {
 			throw new \RuntimeException('The document is no longer where Taskpath filed it');
 		}
 		if ($intake === null || !$intake->isCreatable()) {
@@ -78,7 +81,7 @@ class Filer {
 		}
 		self::$returning[$fileId] = true;
 		$moved = $file->move($intake->getPath() . '/' . $this->freeName($intake, $this->cleanName($originalName)));
-		$path = $this->access->ownerPath($moved->getId(), $decider) ?? $moved->getName();
+		$path = $this->access->recordedPath($moved->getId(), $decider) ?? $moved->getName();
 		$this->publish('undone', $moved->getId(), $moved->getName(), $path, $this->connection->intakePath(), $person);
 		return $path;
 	}
@@ -87,7 +90,7 @@ class Filer {
 		try {
 			$event = $this->activity->generateEvent();
 			$event->setApp('taskpath')->setType('taskpath')
-				->setAffectedUser((string)$this->connection->owner())
+				->setAffectedUser((string)$this->connection->filingAccount())
 				->setTimestamp(time())
 				->setObject('files', $fileId, $path)
 				->setSubject($subject, ['file_id' => $fileId, 'name' => $name, 'path' => $path,
