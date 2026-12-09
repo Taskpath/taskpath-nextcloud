@@ -40,8 +40,8 @@ class Admin implements ISettings {
 		return new TemplateResponse(Application::APP_ID, 'admin', [
 			'connected' => $this->connection->isConnected(),
 			'ready' => $this->connection->isReady(),
-			// Who set it up and changes the archive: the filing account (0054).
-			'is_owner' => $account === null || $account === $uid,
+			// Who may choose another archive: the filing account, folder managers and admins (0054).
+			'may_choose_archive' => $account === null || $this->filingAccount->mayChooseArchive($uid),
 			'owner' => $this->filingAccount->displayName(),
 			'filing_account' => $this->filingAccount(),
 			'workspace' => $this->connection->workspace(),

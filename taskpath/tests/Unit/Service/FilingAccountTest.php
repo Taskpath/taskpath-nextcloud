@@ -282,6 +282,32 @@ class FilingAccountTest extends TestCase {
 		$this->assertFalse($this->service()->mayChange('bob'));
 	}
 
+	public function testWhoMayChooseAnotherArchive(): void {
+		$team = $this->teamFolder();
+		$this->hasFolders('anna', mount: $team);
+		$this->hasFolders('bob', mount: $team);
+		$this->hasFolders('carol', mount: $team);
+		$this->managers = ['bob'];
+		$this->admins = ['root'];
+		$service = $this->service();
+
+		$this->assertTrue($service->mayChooseArchive('anna'), 'the filing account');
+		$this->assertTrue($service->mayChooseArchive('bob'), 'manages the team folder');
+		$this->assertTrue($service->mayChooseArchive('root'), 'an admin, even when someone else is the filing account');
+		$this->assertFalse($service->mayChooseArchive('carol'), 'a member who doesn\'t manage it');
+	}
+
+	public function testANewArchiveHasToBeInTheFilingAccountsView(): void {
+		$this->hasFolders('anna');
+		$this->views['anna'][99] = [$this->folder(99)];
+		$service = $this->service();
+
+		$this->assertSame(99, $service->folderInView(99)?->getId());
+		$this->assertNull($service->folderInView(98), 'a folder only someone else sees');
+		$this->account = '';
+		$this->assertNull($service->folderInView(99), 'no filing account');
+	}
+
 	public function testAutomaticFilingIsForTheManagersAndTheFilingAccount(): void {
 		$team = $this->teamFolder();
 		$this->hasFolders('anna', mount: $team);

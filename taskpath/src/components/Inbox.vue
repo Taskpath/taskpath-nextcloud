@@ -62,6 +62,7 @@
 					:description="t('taskpath', 'New documents show up here by themselves.')" />
 				<TransitionGroup name="row" tag="div" class="rows">
 					<DocumentRow v-for="doc in documents" :key="doc.file.id" :doc="doc" :archive="state.archive"
+						:paused="!!(state.filing_account && state.filing_account.problem)"
 						@approve="approve" @skip="skip" />
 				</TransitionGroup>
 			</section>
@@ -77,6 +78,13 @@
 				</TransitionGroup>
 			</section>
 		</div>
+
+		<p v-if="state.may_choose_archive" class="inbox__archive muted small">
+			{{ t('taskpath', 'Archive: {archive}', { archive: (state.archive || '').replace(/^\//, '') }) }}
+			<NcButton variant="tertiary" :disabled="choosing" @click="chooseArchive">
+				{{ t('taskpath', 'Choose another archive folder') }}
+			</NcButton>
+		</p>
 	</div>
 </template>
 
@@ -84,7 +92,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { n, t } from '@nextcloud/l10n'
 import { imagePath } from '@nextcloud/router'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -99,6 +107,30 @@ function reload() {
 }
 
 const props = defineProps({ state: { type: Object, required: true } })
+
+/**
+ * Another archive folder, for the filing account and the people who manage the
+ * folder (9 Dec). It has to be a folder the filing account can see.
+ */
+const choosing = ref(false)
+async function chooseArchive() {
+	const picker = getFilePickerBuilder(t('taskpath', 'Where do your documents belong?'))
+		.allowDirectories(true).setMimeTypeFilter(['httpd/unix-directory']).setMultiSelect(false)
+		.addButton({ label: t('taskpath', 'Choose'), callback: (nodes) => nodes[0] && useArchive(nodes[0].path) })
+		.build()
+	try { await picker.pick() } catch { /* closed */ }
+}
+async function useArchive(path) {
+	choosing.value = true
+	try {
+		await api.setup(path)
+		reload()
+	} catch (error) {
+		showError(error.message)
+	} finally {
+		choosing.value = false
+	}
+}
 
 const documents = ref([])
 const filed = ref([])
@@ -256,4 +288,10 @@ code { font-size: .9em; }
 .row-leave-to { opacity: 0; transform: translateX(24px); }
 .row-enter-active, .row-leave-active, .feed-enter-active { transition: all .35s ease; }
 @media (prefers-reduced-motion: reduce) { .row-enter-active, .row-leave-active, .feed-enter-active { transition: none; } }
+.inbox__archive {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 24px;
+}
 </style>
