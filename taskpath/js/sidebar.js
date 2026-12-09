@@ -231,15 +231,72 @@
 		}
 	}
 
-	window.addEventListener('DOMContentLoaded', () => {
-		const Sidebar = window.OCA?.Files?.Sidebar
-		if (!Sidebar?.registerTab || !Sidebar.Tab) return
+	const ICON = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M4 4h7l2 2h7v14H4z M7 11h10v2H7z M7 15h6v2H7z"/></svg>'
+	const available = (fileInfo) => fileInfo && fileInfo.type !== 'dir' && (inIntake(fileInfo) || inArchive(fileInfo))
+
+	// Nextcloud 35 and later: the Files app reads tabs registered through
+	// @nextcloud/files (registerSidebarTab), which keeps them in this shared
+	// scope. Each tab is a web component that gets the selected node as a property.
+	const TAG = 'taskpath-files-sidebar-tab'
+	const asFileInfo = (node) => node && {
+		id: node.fileid,
+		path: node.dirname,
+		name: node.basename,
+		type: node.type === 'folder' ? 'dir' : 'file',
+	}
+
+	function registerTab() {
+		if (!window.customElements.get(TAG)) {
+			window.customElements.define(TAG, class extends HTMLElement {
+				set node(node) {
+					this._node = node
+					if (this.isConnected) this.show()
+				}
+
+				get node() {
+					return this._node
+				}
+
+				connectedCallback() {
+					this.show()
+				}
+
+				disconnectedCallback() {
+					clearTimeout(this._tab?.timer)
+				}
+
+				// The Files app also sets "view", "folder" and "active" on this
+				// element, so the tab's own state lives under another name.
+				show() {
+					const fileInfo = asFileInfo(this._node)
+					if (!fileInfo || this._tab?.fileInfo?.id === fileInfo.id) return
+					this._tab ??= new TabView(this)
+					this._tab.load(fileInfo)
+				}
+			})
+		}
+		window._nc_files_scope ??= {}
+		window._nc_files_scope.v4_0 ??= {}
+		const tabs = (window._nc_files_scope.v4_0.filesSidebarTabs ??= new Map())
+		if (tabs.has('taskpath')) return
+		tabs.set('taskpath', {
+			id: 'taskpath',
+			displayName: t('Taskpath'),
+			iconSvgInline: ICON,
+			order: 90,
+			tagName: TAG,
+			enabled: ({ node }) => available(asFileInfo(node)),
+		})
+	}
+
+	// Nextcloud 33 and 34: the legacy OCA.Files.Sidebar API.
+	function registerLegacyTab(Sidebar) {
 		let view = null
 		Sidebar.registerTab(new Sidebar.Tab({
 			id: 'taskpath',
 			name: t('Taskpath'),
-			iconSvg: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M4 4h7l2 2h7v14H4z M7 11h10v2H7z M7 15h6v2H7z"/></svg>',
-			enabled: (fileInfo) => fileInfo && fileInfo.type !== 'dir' && (inIntake(fileInfo) || inArchive(fileInfo)),
+			iconSvg: ICON,
+			enabled: available,
 			mount(root, fileInfo) {
 				view = new TabView(root)
 				view.load(fileInfo)
@@ -252,5 +309,11 @@
 				view = null
 			},
 		}))
+	}
+
+	window.addEventListener('DOMContentLoaded', () => {
+		const Sidebar = window.OCA?.Files?.Sidebar
+		if (Sidebar?.registerTab && Sidebar.Tab) registerLegacyTab(Sidebar)
+		else registerTab()
 	})
 })()
