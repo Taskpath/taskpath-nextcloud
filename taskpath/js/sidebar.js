@@ -14,6 +14,7 @@
 		no_text: () => t('There was no text to read in it.'),
 		ai_unavailable: () => t('Taskpath couldn\'t read it just now: the AI service didn\'t answer. Try again later.'),
 		unsure_type: () => t('It isn\'t clear what kind of document this is.'),
+		no_place: () => t('Taskpath doesn\'t know where this goes in the archive. Choose a folder.'),
 		missing_fields: () => t('Some details for the name weren\'t found.'),
 		party_unsure: () => t('The name was matched to a similar name Taskpath already knows. Check it.'),
 		already_there: () => t('A document with this name is already in that folder. It may be a duplicate.'),
@@ -201,12 +202,16 @@
 					message.textContent = error.message
 				}
 			}
+			// No place found: no folder is proposed, and Approve waits until a person types one.
+			const unplaced = action.folder == null
 			const approve = el('button', { class: 'primary', onclick: (e) => {
 				const edits = {}
 				if (name.value !== action.name) edits.name = name.value
-				if (folder.value !== action.folder) edits.folder = folder.value
+				if (folder.value !== (action.folder ?? '')) edits.folder = folder.value
 				decide('/filing/' + filing.id + '/approve', edits, e.target)
 			} }, t('Approve'))
+			approve.disabled = unplaced
+			if (unplaced) folder.addEventListener('input', () => { approve.disabled = !folder.value.trim() })
 			const skip = el('button', { onclick: (e) => decide('/filing/' + filing.id + '/skip', {}, e.target) }, t('Skip'))
 
 			this.render(
@@ -216,6 +221,7 @@
 					el('label', { for: 'taskpath-name' }, t('Name')), name,
 					el('label', { for: 'taskpath-folder' }, t('Folder in {archive}', { archive: intake.archive })), folder,
 					newFolders.length ? el('p', { class: 'taskpath-hint taskpath-small' }, t('Creates a new folder: {folder}', { folder: newFolders[0] })) : null,
+					unplaced ? el('p', { class: 'taskpath-hint taskpath-small' }, t('Choose a folder first.')) : null,
 					el('div', { class: 'taskpath-buttons' }, approve, skip),
 					message),
 				el('section', {},

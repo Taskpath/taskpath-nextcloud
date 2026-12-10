@@ -21,7 +21,8 @@
 				<li v-for="reason in reasons" :key="reason">{{ reason }}</li>
 			</ul>
 			<div v-if="!editing" class="dest">
-				<span class="dest__path"><span class="muted" aria-hidden="true">→ </span><span class="muted">{{ action.folder }}/</span>{{ action.name }}</span>
+				<span v-if="unplaced" class="dest__path"><span class="muted" aria-hidden="true">→ </span>{{ t('taskpath', 'Choose a folder in {archive}', { archive }) }}</span>
+				<span v-else class="dest__path"><span class="muted" aria-hidden="true">→ </span><span class="muted">{{ action.folder }}/</span>{{ action.name }}</span>
 				<span v-if="newFolder" class="dest__new">{{ t('taskpath', 'new folder') }}</span>
 			</div>
 			<div v-else class="edit">
@@ -38,7 +39,7 @@
 				<a v-if="filing.task_url" class="trail" :href="filing.task_url" target="_blank" rel="noopener">{{ t('taskpath', 'View in Taskpath') }} ↗</a>
 			</p>
 			<div v-else-if="awaiting" class="buttons">
-				<NcButton variant="primary" @click="approve">{{ t('taskpath', 'Approve') }}</NcButton>
+				<NcButton variant="primary" :disabled="!placed" @click="approve">{{ t('taskpath', 'Approve') }}</NcButton>
 				<NcButton v-if="!editing" @click="startEdit">{{ t('taskpath', 'Change') }}</NcButton>
 				<NcButton v-else variant="tertiary" @click="editing = false">{{ t('taskpath', 'Cancel change') }}</NcButton>
 				<NcButton variant="tertiary" @click="$emit('skip', doc)">{{ t('taskpath', 'Skip') }}</NcButton>
@@ -62,6 +63,7 @@ const REASONS = {
 	no_text: () => t('taskpath', 'There was no text to read in it.'),
 	ai_unavailable: () => t('taskpath', 'Taskpath couldn\'t read it just now: the AI service didn\'t answer. Try again later.'),
 	unsure_type: () => t('taskpath', 'It isn\'t clear what kind of document this is.'),
+	no_place: () => t('taskpath', 'Taskpath doesn\'t know where this goes in the archive. Choose a folder.'),
 	missing_fields: () => t('taskpath', 'Some details for the name weren\'t found.'),
 	party_unsure: () => t('taskpath', 'The name was matched to a similar name Taskpath already knows. Check it.'),
 	party_unknown: () => t('taskpath', 'This name doesn\'t appear in the archive yet for this kind of document. Check that it\'s right.'),
@@ -76,6 +78,8 @@ const action = computed(() => filing.value?.action || {})
 const proposal = computed(() => ['proposed', 'needs_look'].includes(status.value) ? filing.value.proposal : null)
 const awaiting = computed(() => ['awaiting_approval', 'failed'].includes(action.value.state))
 const newFolder = computed(() => (proposal.value?.new_folders || []).length > 0)
+// No place found (10 Dec 2026): no folder is proposed, and Approve waits until a person types one.
+const unplaced = computed(() => action.value.folder == null)
 const reasons = computed(() => (proposal.value?.reasons || []).map((r) => REASONS[r]?.()).filter(Boolean))
 const facts = computed(() => Object.entries(LABELS).filter(([field]) => filing.value?.fields?.[field])
 	.map(([field, label]) => ({ label: label(), value: filing.value.fields[field], quote: filing.value.evidence?.[field] })))
@@ -95,15 +99,16 @@ const pill = computed(() => {
 const editing = ref(false)
 const name = ref('')
 const folder = ref('')
+const placed = computed(() => !unplaced.value || (editing.value && folder.value.trim() !== ''))
 function startEdit() {
 	name.value = action.value.name
-	folder.value = action.value.folder
+	folder.value = action.value.folder ?? ''
 	editing.value = true
 }
 function approve() {
 	const edits = {}
 	if (editing.value && name.value !== action.value.name) edits.name = name.value
-	if (editing.value && folder.value !== action.value.folder) edits.folder = folder.value
+	if (editing.value && folder.value !== (action.value.folder ?? '')) edits.folder = folder.value
 	editing.value = false
 	emit('approve', props.doc, edits)
 }

@@ -88,6 +88,10 @@ class FilingController extends Controller {
 	public function approve(int $id, ?string $name = null, ?string $folder = null): DataResponse {
 		return $this->guarded(function () use ($id, $name, $folder) {
 			$filing = $this->client->filing($id);
+			// Taskpath found no place for it (no folder at all, not even the
+			// archive itself): a person chooses one first (10 Dec 2026).
+			$unplaced = ($filing['action']['folder'] ?? null) === null;
+			$this->ensure($folder !== null || !$unplaced, $this->l->t('Choose a folder first: Taskpath doesn\'t know where this goes.'));
 			$destination = $folder ?? (string)($filing['action']['folder'] ?? '');
 			if ($this->access->isIntakeDestination($this->uid(), $destination)) {
 				$this->ensure(false, $this->l->t('Documents can\'t be filed into the %1$s folder.', [basename($this->connection->intakePath())]));
