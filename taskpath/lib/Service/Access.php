@@ -57,6 +57,38 @@ class Access {
 	}
 
 	/**
+	 * A folder a person typed, relative to the archive. "Folder in Archive" takes a
+	 * path inside the archive, but people copy the path Files shows them, starting
+	 * at their own root ("/Archive/Accounts/2026"): that one starts with the
+	 * archive as this person sees it, and is cut back to the part inside it, so it
+	 * never becomes a second archive inside the first. Anything else is left as
+	 * it is (and checked as a path inside the archive, as before).
+	 */
+	public function insideArchive(string $uid, string $folder): string {
+		$folder = trim($folder);
+		if (!str_starts_with($folder, '/')) {
+			return $folder;
+		}
+		$home = null;
+		try {
+			$home = $this->root->getUserFolder($uid);
+		} catch (\Exception) {
+			return $folder;
+		}
+		foreach ($this->nodesFor($uid, $this->connection->archiveId()) as $archive) {
+			$seen = $home->getRelativePath($archive->getPath());
+			if ($seen === null) {
+				continue;
+			}
+			$prefix = rtrim($seen, '/');
+			if ($folder === $prefix || str_starts_with($folder, $prefix . '/')) {
+				return trim(substr($folder, strlen($prefix)), '/');
+			}
+		}
+		return $folder;
+	}
+
+	/**
 	 * Where this person would put a document for this folder under the archive:
 	 * the deepest existing folder, as they see it and can add to, plus the
 	 * folders still to create in it. Null if they can't.

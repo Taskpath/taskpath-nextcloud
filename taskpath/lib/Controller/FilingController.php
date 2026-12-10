@@ -87,6 +87,9 @@ class FilingController extends Controller {
 	#[NoAdminRequired]
 	public function approve(int $id, ?string $name = null, ?string $folder = null): DataResponse {
 		return $this->guarded(function () use ($id, $name, $folder) {
+			if ($folder !== null) {
+				$folder = $this->access->insideArchive($this->uid(), $folder);
+			}
 			$filing = $this->client->filing($id);
 			$destination = $folder ?? (string)($filing['action']['folder'] ?? '');
 			if ($this->access->isIntakeDestination($this->uid(), $destination)) {
