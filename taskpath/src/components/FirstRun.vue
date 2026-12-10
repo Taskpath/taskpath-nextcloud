@@ -22,7 +22,7 @@
 
 		<section v-if="state.connected" class="step">
 			<span class="step__label">{{ t('taskpath', 'Step 2 of 2') }}</span>
-			<template v-if="!rules">
+			<template v-if="!setUp">
 				<h3>{{ suggestion ? t('taskpath', 'Is this your archive?') : t('taskpath', 'Where do your documents belong?') }}</h3>
 				<NcLoadingIcon v-if="suggesting" />
 				<template v-else-if="suggestion">
@@ -59,14 +59,7 @@
 			<template v-else>
 				<h3>{{ t('taskpath', 'This is what Taskpath learned') }}</h3>
 				<p class="muted">{{ t('taskpath', 'From the folder and file names in {archive}, not their contents:', { archive: archive }) }}</p>
-				<p v-if="rules.source === 'learning'" class="muted busy"><NcLoadingIcon :size="16" /> {{ t('taskpath', 'Learning…') }}</p>
-				<table v-else class="rules">
-					<tr v-for="rule in rules.rules.filter((r) => !r.default)" :key="rule.label">
-						<th>{{ rule.label }}</th>
-						<td><code>{{ rule.folder }}</code> <span class="muted">·</span> <code>{{ rule.name }}</code>
-							<span v-if="rule.derived" class="muted small"> ({{ t('taskpath', 'filed with invoices') }})</span></td>
-					</tr>
-				</table>
+				<RulesEditor learned-only @loaded="(view) => learned = view" />
 				<p v-if="teamFolder && teamFolder.groups.length" class="muted">
 					{{ t('taskpath', '{intake} is in the team folder {folder}, so everyone in {groups} can drop documents in it and approve where they have access.', { intake: intakeName, folder: teamFolder.name, groups: teamFolder.groups.join(', ') }) }}
 				</p>
@@ -80,7 +73,7 @@
 					{{ t('taskpath', '{archive} was shared with you, so share {intake} with your colleagues in Files to let them drop documents in it.', { intake: intakeName, archive }) }}
 				</p>
 				<div class="buttons">
-					<NcButton variant="primary" :disabled="rules.source === 'learning'" @click="$emit('ready')">
+					<NcButton variant="primary" :disabled="!learned || learned.source === 'learning'" @click="$emit('ready')">
 						{{ t('taskpath', 'Done: on to {intake}', { intake: intakeName }) }}
 					</NcButton>
 				</div>
@@ -97,6 +90,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { api } from '../api.js'
+import RulesEditor from './RulesEditor.vue'
 
 const props = defineProps({ state: { type: Object, required: true } })
 defineEmits(['ready'])
@@ -107,7 +101,8 @@ const suggesting = ref(false)
 const settingUp = ref(false)
 const error = ref('')
 const upgradeUrl = ref(null)
-const rules = ref(null)
+const setUp = ref(false)
+const learned = ref(null)
 const archive = ref('')
 const intake = ref('')
 const sharedWith = ref([])
@@ -153,21 +148,12 @@ async function setup(path) {
 		sharedWith.value = result.shared_with || []
 		shareYourself.value = !!result.share_yourself
 		teamFolder.value = result.team_folder || null
-		await pollRules()
+		setUp.value = true
 	} catch (e) {
 		error.value = e.message
 		upgradeUrl.value = e.upgradeUrl || null
 	} finally {
 		settingUp.value = false
-	}
-}
-
-// Learning takes a few seconds after setup; show it once it's there.
-async function pollRules(tries = 20) {
-	rules.value = await api.rules()
-	if (rules.value.source === 'learning' && tries > 0) {
-		await new Promise((resolve) => setTimeout(resolve, 1500))
-		return pollRules(tries - 1)
 	}
 }
 
@@ -200,12 +186,4 @@ h3 { font-size: 1.15em; margin: 0; }
 }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .busy { display: flex; align-items: center; gap: 8px; }
-.rules {
-	border-collapse: collapse; width: 100%; table-layout: fixed;
-	th { width: 9em; }
-	th { text-align: left; padding: 6px 16px 6px 0; vertical-align: top; white-space: nowrap; }
-	td { padding: 6px 0; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
-	tr:first-child td { border-top: 0; }
-	code { font-size: .88em; background: var(--color-background-hover); padding: 1px 5px; border-radius: 4px; white-space: normal; overflow-wrap: anywhere; }
-}
 </style>

@@ -79,6 +79,11 @@
 			</section>
 		</div>
 
+		<details class="how" data-testid="how-filed">
+			<summary>{{ t('taskpath', 'How documents are filed') }}</summary>
+			<RulesEditor @changed="refresh" />
+		</details>
+
 		<p v-if="state.may_choose_archive" class="inbox__archive muted small">
 			{{ t('taskpath', 'Archive: {archive}', { archive: (state.archive || '').replace(/^\//, '') }) }}
 			<NcButton variant="tertiary" :disabled="choosing" @click="chooseArchive">
@@ -101,6 +106,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import DocumentRow from './DocumentRow.vue'
+import RulesEditor from './RulesEditor.vue'
 import FiledItem from './FiledItem.vue'
 import FilingAccountNotice from './FilingAccountNotice.vue'
 import { api } from '../api.js'
@@ -298,5 +304,10 @@ code { font-size: .9em; }
 	align-items: center;
 	gap: 8px;
 	margin-top: 24px;
+}
+.how {
+	margin-top: 24px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large);
+	summary { cursor: pointer; font-weight: bold; }
+	&[open] summary { margin-bottom: 10px; }
 }
 </style>

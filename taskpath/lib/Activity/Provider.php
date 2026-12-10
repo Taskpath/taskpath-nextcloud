@@ -26,6 +26,9 @@ class Provider implements IProvider {
 		}
 		$l = $this->l10n->get(Application::APP_ID, $language);
 		$p = $event->getSubjectParameters();
+		if (in_array($event->getSubject(), ['rule_changed', 'rule_reset'], true)) {
+			return $this->rule($event, $l, $p);
+		}
 		$file = ['type' => 'file', 'id' => (string)$p['file_id'], 'name' => $p['name'], 'path' => $p['path'],
 			'link' => $this->urls->linkToRouteAbsolute('files.View.showFile', ['fileid' => $p['file_id']])];
 		$subject = match ($event->getSubject()) {
@@ -42,6 +45,25 @@ class Provider implements IProvider {
 		$event->setParsedSubject(str_replace(['{file}', '{folder}', '{person}'], [$p['name'], $p['folder'], $p['person']], $subject));
 		$event->setIcon($this->urls->getAbsoluteURL($this->urls->imagePath(Application::APP_ID, 'app-dark.svg')));
 		$event->setLink($file['link']);
+		return $event;
+	}
+
+	/** "Sarah changed where Invoice is filed: Invoice/{year} → Bills/{party}" (0057 §8). */
+	private function rule(IEvent $event, \OCP\IL10N $l, array $p): IEvent {
+		$subject = $event->getSubject() === 'rule_changed'
+			? $l->t('{person} changed where {kind} is filed: {from} → {to}')
+			: $l->t('{person} put the rule for {kind} back to what Taskpath learned');
+		$words = ['person' => $p['person'] ?? '', 'kind' => $p['kind'] ?? '', 'from' => $p['from'] ?? '', 'to' => $p['to'] ?? ''];
+		$rich = [];
+		foreach ($words as $key => $value) {
+			if (str_contains($subject, '{' . $key . '}')) {
+				$rich[$key] = ['type' => 'highlight', 'id' => $key, 'name' => $value === '' ? '/' : $value];
+			}
+		}
+		$event->setRichSubject($subject, $rich);
+		$event->setParsedSubject(str_replace(array_map(fn ($key) => '{' . $key . '}', array_keys($words)), array_values($words), $subject));
+		$event->setIcon($this->urls->getAbsoluteURL($this->urls->imagePath(Application::APP_ID, 'app-dark.svg')));
+		$event->setLink($this->urls->linkToRouteAbsolute('taskpath.page.index'));
 		return $event;
 	}
 }

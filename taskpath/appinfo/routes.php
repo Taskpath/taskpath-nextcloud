@@ -9,7 +9,11 @@ return [
 		['name' => 'inbox#state', 'url' => '/api/state', 'verb' => 'GET'],
 		['name' => 'inbox#suggestArchive', 'url' => '/api/archive-suggestion', 'verb' => 'GET'],
 		['name' => 'inbox#list', 'url' => '/api/inbox', 'verb' => 'GET'],
-		['name' => 'inbox#rules', 'url' => '/api/rules', 'verb' => 'GET'],
+		// What Taskpath learned, and people changing it (0057).
+		['name' => 'rules#show', 'url' => '/api/rules', 'verb' => 'GET'],
+		['name' => 'rules#learn', 'url' => '/api/rules/learn', 'verb' => 'POST'],
+		['name' => 'rules#change', 'url' => '/api/rules/{type}', 'verb' => 'PATCH'],
+		['name' => 'rules#reset', 'url' => '/api/rules/{type}', 'verb' => 'DELETE'],
 		['name' => 'inbox#upload', 'url' => '/api/inbox/upload', 'verb' => 'POST'],
 		// Connecting to Taskpath (admin settings).
 		['name' => 'connect#start', 'url' => '/connect/start', 'verb' => 'POST'],
