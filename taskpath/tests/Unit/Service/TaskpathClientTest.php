@@ -124,6 +124,15 @@ class TaskpathClientTest extends TestCase {
 			$this->posted['options']['json']);
 	}
 
+	public function testUndoSaysWhereTheDocumentIsNow(): void {
+		$this->client(200, '{"id":7}')->undo(7, ['id' => 'anna', 'name' => 'Anna'], '/To file/invoice (2).pdf');
+		$this->assertSame('https://app.taskpath.eu/api/v1/filings/7/undo', $this->posted['url']);
+		$this->assertSame(['user' => ['id' => 'anna', 'name' => 'Anna'], 'path' => '/To file/invoice (2).pdf'], $this->posted['options']['json']);
+
+		$this->client(200, '{"id":7}')->undo(7, ['id' => 'anna', 'name' => 'Anna'], 'invoice.pdf');
+		$this->assertSame(['user' => ['id' => 'anna', 'name' => 'Anna']], $this->posted['options']['json'], 'a bare name is no path');
+	}
+
 	public function testARefusedRuleCarriesWhatWasWrongPerField(): void {
 		try {
 			$this->client(422, '{"error":"invalid_rule","problems":{"folder":["must be inside the archive"]}}')

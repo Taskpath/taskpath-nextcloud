@@ -15,6 +15,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\L10N\IFactory;
 use OCP\Notification\IManager as Notifications;
+use OCP\Share\IManager as Shares;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -51,6 +52,8 @@ class FilingAccount {
 		private IFactory $l10n,
 		private ContainerInterface $container,
 		private LoggerInterface $logger,
+		private TeamFolders $teamFolders,
+		private Shares $shares,
 	) {
 	}
 
@@ -283,8 +286,10 @@ class FilingAccount {
 	}
 
 	/**
-	 * Everyone with the archive or the intake folder in their files, as
-	 * Nextcloud recorded it when they last used Files.
+	 * Everyone with the archive or the intake folder in their files. Nextcloud
+	 * records a person's folders only once they have used Files, so a colleague
+	 * who never opened them is added from who the folders are given to: the
+	 * team folder's groups, or the shares of a folder of someone's own.
 	 *
 	 * @return list<IUser>
 	 */
@@ -296,16 +301,64 @@ class FilingAccount {
 			}
 			try {
 				foreach ($this->mounts->getMountsForFileId($id) as $mount) {
-					$user = $mount->getUser();
-					if ($user->isEnabled()) {
-						$people[$user->getUID()] = $user;
-					}
+					$people[$mount->getUser()->getUID()] = $mount->getUser();
 				}
 			} catch (\Exception $e) {
 				$this->logger->info('Taskpath: could not list who has the folder: ' . $e->getMessage(), ['app' => 'taskpath']);
 			}
 		}
+		foreach ($this->givenTo(array_keys($people)) as $user) {
+			$people[$user->getUID()] ??= $user;
+		}
+		$people = array_filter($people, fn (IUser $user) => $user->isEnabled());
 		return array_slice(array_values($people), 0, self::MAX_PEOPLE);
+	}
+
+	/**
+	 * Who the folders are given to, seen from someone who has them (the filing
+	 * account first). Asks no more than MAX_PEOPLE per group, so a big instance
+	 * isn't walked in full.
+	 *
+	 * @param list<string> $known
+	 * @return list<IUser>
+	 */
+	private function givenTo(array $known): array {
+		$found = [];
+		foreach ([$this->connection->archiveId(), $this->connection->intakeId()] as $id) {
+			$node = $this->anchor($id, $known);
+			if ($node === null) {
+				continue;
+			}
+			try {
+				$teamFolder = $this->teamFolders->of($node);
+				$uids = $teamFolder !== null
+					? $this->teamFolders->memberIds($teamFolder->id, self::MAX_PEOPLE)
+					: array_values($this->shares->getAccessList($node, true, false)['users'] ?? []);
+			} catch (\Throwable $e) {
+				$this->logger->info('Taskpath: could not ask who the folder is given to: ' . $e->getMessage(), ['app' => 'taskpath']);
+				continue;
+			}
+			foreach ($uids as $uid) {
+				$user = $this->users->get((string)$uid);
+				if ($user !== null) {
+					$found[] = $user;
+				}
+			}
+		}
+		return $found;
+	}
+
+	/** @param list<string> $known */
+	private function anchor(?int $id, array $known): ?Node {
+		$uids = array_values(array_unique(array_filter([$this->uid(), ...$known])));
+		foreach (array_slice($uids, 0, 5) as $uid) {
+			foreach ($this->nodesFor($uid, $id) as $node) {
+				if ($node instanceof Folder) {
+					return $node;
+				}
+			}
+		}
+		return null;
 	}
 
 	/** Manages the archive: the team folder's advanced permissions, or the owner of their own folder. */

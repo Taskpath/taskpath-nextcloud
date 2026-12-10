@@ -140,4 +140,14 @@ class TeamFoldersTest extends TestCase {
 	public function testNoGroupNamesWithoutTeamFolders(): void {
 		$this->assertSame([], $this->service()->groupNames(7));
 	}
+
+	public function testMembersAsTheTeamFoldersAppNamesThem(): void {
+		$this->manager = $this->createMock(FolderManager::class);
+		$this->manager->method('searchUsers')->willReturn([['uid' => 'anna', 'displayname' => 'Anna'], ['uid' => 'carol', 'displayname' => 'Carol']]);
+		$this->assertSame(['anna', 'carol'], $this->service()->memberIds(7, 200));
+	}
+
+	public function testNoMembersWithoutTeamFolders(): void {
+		$this->assertSame([], $this->service()->memberIds(7, 200));
+	}
 }
