@@ -47,6 +47,7 @@ Requires a Taskpath workspace: connecting creates one in two steps. Free to star
     <activity>
         <settings>
             <setting>OCA\Taskpath\Activity\Setting</setting>
+            <setting>OCA\Taskpath\Activity\RulesSetting</setting>
         </settings>
         <providers>
             <provider>OCA\Taskpath\Activity\Provider</provider>

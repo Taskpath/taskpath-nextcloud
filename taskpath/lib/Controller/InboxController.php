@@ -9,7 +9,6 @@ use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\ArchiveFinder;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
-use OCA\Taskpath\Service\LearnedRules;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
@@ -40,7 +39,6 @@ class InboxController extends Controller {
 		private Connection $connection,
 		private TaskpathClient $client,
 		private ArchiveFinder $finder,
-		private LearnedRules $rules,
 		private Syncer $syncer,
 		private Access $access,
 		private FilingAccount $filingAccount,
@@ -110,12 +108,6 @@ class InboxController extends Controller {
 	public function suggestArchive(): DataResponse {
 		$home = $this->root->getUserFolder($this->session->getUser()->getUID());
 		return new DataResponse(['suggestion' => $this->finder->suggest($home, $this->connection->intakeId())]);
-	}
-
-	/** What Taskpath learned from the archive's names ("learning" for a few seconds after setup). */
-	#[NoAdminRequired]
-	public function rules(): DataResponse {
-		return $this->guarded(fn () => $this->rules->view());
 	}
 
 	/**

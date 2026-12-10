@@ -10,6 +10,8 @@ async function call(method, path, data) {
 	} catch (error) {
 		const failure = new Error(error.response?.data?.error || error.message)
 		failure.upgradeUrl = error.response?.data?.upgrade_url || null
+		// Why Taskpath refused a rule, per field (0057).
+		failure.problems = error.response?.data?.problems || null
 		throw failure
 	}
 }
@@ -18,6 +20,9 @@ export const api = {
 	state: () => call('get', '/api/state'),
 	suggestArchive: () => call('get', '/api/archive-suggestion'),
 	rules: () => call('get', '/api/rules'),
+	changeRule: (type, folder, name) => call('patch', `/api/rules/${encodeURIComponent(type)}`, { folder, name }),
+	resetRule: (type) => call('delete', `/api/rules/${encodeURIComponent(type)}`),
+	learnRules: () => call('post', '/api/rules/learn'),
 	inbox: () => call('get', '/api/inbox'),
 	upload(file) {
 		const form = new FormData()

@@ -120,6 +120,17 @@ class TaskpathClient {
 		return $this->request('GET', '/api/v1/filing_profile');
 	}
 
+	/** A person sets the rule for one kind of document (0057). */
+	public function changeRule(string $type, string $folder, string $name, array $user): array {
+		return $this->request('PATCH', '/api/v1/filing_profile/rules/' . rawurlencode($type),
+			['json' => ['folder' => $folder, 'name' => $name, 'user' => $user]]);
+	}
+
+	/** Back to what Taskpath learned for this kind. */
+	public function resetRule(string $type, array $user): array {
+		return $this->request('DELETE', '/api/v1/filing_profile/rules/' . rawurlencode($type), ['json' => ['user' => $user]]);
+	}
+
 	public function autonomy(): array {
 		return $this->request('GET', '/api/v1/autonomy');
 	}
@@ -194,8 +205,10 @@ class TaskpathClient {
 			throw new TaskpathException('Disconnected from Taskpath; connect again', 401);
 		}
 		if ($status >= 400) {
-			$error = json_decode($body, true)['error'] ?? 'Taskpath answered ' . $status;
-			throw new TaskpathException(is_string($error) ? $error : 'Taskpath answered ' . $status, $status, self::retryAfter($response));
+			$answer = json_decode($body, true);
+			$error = is_array($answer) ? ($answer['error'] ?? null) : null;
+			$problems = is_array($answer) && is_array($answer['problems'] ?? null) ? $answer['problems'] : [];
+			throw new TaskpathException(is_string($error) ? $error : 'Taskpath answered ' . $status, $status, self::retryAfter($response), $problems);
 		}
 		return $body === '' ? [] : (json_decode($body, true) ?? []);
 	}

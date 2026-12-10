@@ -7,7 +7,6 @@ namespace OCA\Taskpath\Settings;
 use OCA\Taskpath\AppInfo\Application;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
-use OCA\Taskpath\Service\LearnedRules;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IL10N;
@@ -24,7 +23,6 @@ class Admin implements ISettings {
 		private IURLGenerator $urls,
 		private IRequest $request,
 		private TaskpathClient $client,
-		private LearnedRules $rules,
 		private FilingAccount $filingAccount,
 		private IL10N $l,
 	) {
@@ -35,6 +33,8 @@ class Admin implements ISettings {
 		Util::addStyle(Application::APP_ID, 'taskpath');
 		Util::addTranslations(Application::APP_ID);
 		Util::addScript(Application::APP_ID, 'admin');
+		// What Taskpath learned, editable by the people who may choose the archive (0057).
+		Util::addScript(Application::APP_ID, 'taskpath-rules');
 		$account = $this->connection->filingAccount();
 		$uid = (string)$this->session->getUser()?->getUID();
 		return new TemplateResponse(Application::APP_ID, 'admin', [
@@ -51,7 +51,6 @@ class Admin implements ISettings {
 			'intake_url' => $this->connection->intakeId() ? $this->urls->linkToRoute('files.View.showFile', ['fileid' => $this->connection->intakeId()]) : '',
 			'status' => (string)$this->request->getParam('taskpath', ''),
 			'autonomy' => $this->autonomy(),
-			'profile' => $this->profile(),
 			// Team folders are a Business feature (0054 step 8).
 			'team_folders' => $this->connection->planAllows('team_folders'),
 			'upgrade_url' => $this->connection->upgradeUrl(),
@@ -91,10 +90,6 @@ class Admin implements ISettings {
 		} catch (\Exception) {
 			return [];
 		}
-	}
-
-	private function profile(): array {
-		return $this->connection->isReady() ? $this->rules->view() : [];
 	}
 
 	#[\Override]

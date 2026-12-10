@@ -31,6 +31,10 @@ class TaskpathClientTest extends TestCase {
 			return $response;
 		});
 		$http->method('get')->willReturn($response);
+		$http->method('patch')->willReturnCallback(function (string $url, array $options) use ($response) {
+			$this->posted = ['url' => $url, 'options' => $options];
+			return $response;
+		});
 		$clients = $this->createMock(IClientService::class);
 		$clients->method('newClient')->willReturn($http);
 		$connection = $this->connection = $this->createMock(Connection::class);
@@ -110,5 +114,25 @@ class TaskpathClientTest extends TestCase {
 		$client = $this->client(200, '{"workspace":{"name":"Acme"}}');
 		$this->connection->expects($this->once())->method('rememberReadUrl')->with(null);
 		$client->connection();
+	}
+
+	public function testARuleIsSentForItsKindWithWhoChangedIt(): void {
+		$this->client(200, '{"rules":[]}')->changeRule('credit note', 'Bills/{year}', '{date} {party}', ['id' => 'sarah', 'name' => 'Sarah']);
+
+		$this->assertSame('https://app.taskpath.eu/api/v1/filing_profile/rules/credit%20note', $this->posted['url']);
+		$this->assertSame(['folder' => 'Bills/{year}', 'name' => '{date} {party}', 'user' => ['id' => 'sarah', 'name' => 'Sarah']],
+			$this->posted['options']['json']);
+	}
+
+	public function testARefusedRuleCarriesWhatWasWrongPerField(): void {
+		try {
+			$this->client(422, '{"error":"invalid_rule","problems":{"folder":["must be inside the archive"]}}')
+				->changeRule('invoice', '../x', '{date}', ['id' => 'sarah', 'name' => 'Sarah']);
+			$this->fail('expected a TaskpathException');
+		} catch (TaskpathException $e) {
+			$this->assertSame(422, $e->status);
+			$this->assertSame('invalid_rule', $e->getMessage());
+			$this->assertSame(['folder' => ['must be inside the archive']], $e->problems);
+		}
 	}
 }
