@@ -178,6 +178,11 @@
 		}
 
 		proposal(filing) {
+			if (filing.destination_hidden) {
+				// Going to a folder hidden from this person: not even its name is shown.
+				this.render(this.note(t('This document goes to a folder you don\'t have access to. Someone who has access files it.')))
+				return
+			}
 			const action = filing.action || {}
 			const reasons = (filing.proposal.reasons || []).map((reason) => REASONS[reason]?.()).filter(Boolean)
 			const newFolders = filing.proposal.new_folders || []

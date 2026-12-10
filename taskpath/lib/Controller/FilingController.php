@@ -49,7 +49,7 @@ class FilingController extends Controller {
 	public function show(string $fileId): DataResponse {
 		return $this->guarded(function () use ($fileId) {
 			$this->ensure($this->access->canRead($this->uid(), (int)$fileId), $this->l->t('You can\'t open this document'));
-			return ['filing' => $this->client->filingForFile($fileId)];
+			return ['filing' => $this->access->forViewer($this->uid(), $this->client->filingForFile($fileId))];
 		});
 	}
 

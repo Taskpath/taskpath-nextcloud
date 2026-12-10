@@ -26,7 +26,8 @@
 				<li v-for="reason in reasons" :key="reason">{{ reason }}</li>
 			</ul>
 			<div v-if="!editing" class="dest">
-				<span v-if="unplaced" class="dest__path"><span class="muted" aria-hidden="true">→ </span>{{ t('taskpath', 'Choose a folder in {archive}', { archive }) }}</span>
+				<span v-if="filing.destination_hidden" class="dest__path muted">{{ t('taskpath', 'Goes to a folder you don\'t have access to') }}</span>
+				<span v-else-if="unplaced" class="dest__path"><span class="muted" aria-hidden="true">→ </span>{{ t('taskpath', 'Choose a folder in {archive}', { archive }) }}</span>
 				<span v-else class="dest__path"><span class="muted" aria-hidden="true">→ </span><span class="muted">{{ action.folder }}/</span>{{ action.name }}</span>
 				<span v-if="newFolder" class="dest__new">{{ t('taskpath', 'new folder') }}</span>
 			</div>
@@ -40,7 +41,8 @@
 				</li>
 			</ul>
 			<p v-if="awaiting && filing.can_decide === false" class="muted small">
-				{{ t('taskpath', 'Waiting for someone who has access to {folder}.', { folder: action.folder || archive }) }}
+				<template v-if="filing.destination_hidden">{{ t('taskpath', 'Waiting for someone who has access to that folder.') }}</template>
+				<template v-else>{{ t('taskpath', 'Waiting for someone who has access to {folder}.', { folder: action.folder || archive }) }}</template>
 				<a v-if="filing.task_url" class="trail" :href="filing.task_url" target="_blank" rel="noopener">{{ t('taskpath', 'View in Taskpath') }} ↗</a>
 			</p>
 			<div v-else-if="awaiting" class="buttons">

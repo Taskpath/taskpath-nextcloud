@@ -151,6 +151,7 @@ class InboxController extends Controller {
 				// No filing yet: the background job sends it (0052 §1); the page shows it as being read.
 				if ($filing !== null && in_array($filing['status'], ['proposed', 'needs_look'], true)) {
 					$filing['can_decide'] = $this->access->canDecide($uid, $filing);
+					$filing = $this->access->forViewer($uid, $filing);
 				}
 				$documents[] = [
 					'file' => [
