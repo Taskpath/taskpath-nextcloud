@@ -97,6 +97,13 @@ class FilingController extends Controller {
 				$this->ensure(false, $this->l->t('Documents can\'t be filed into the %1$s folder.', [basename($this->connection->intakePath())]));
 			}
 			$this->ensure($this->access->canDecide($this->uid(), $filing, $folder));
+			if ($folder === null) {
+				// Approving the proposal as it is: a folder renamed or deleted while it waited
+				// isn't made again; the person chooses where it goes now (F-011).
+				$missing = $this->access->destinationFor($this->uid(), $destination)[1] ?? [];
+				$gone = Filer::unannounced($destination, $missing, (array)($filing['proposal']['new_folders'] ?? []));
+				$this->ensure($gone === null, $this->l->t('The folder %1$s isn\'t in the archive any more. Choose a folder.', [$gone]));
+			}
 			$filing = $this->client->approve($id, $this->person(), $name, $folder);
 			$action = $filing['action'] ?? null;
 			if (($action['state'] ?? null) !== 'executing') {

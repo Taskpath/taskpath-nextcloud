@@ -111,6 +111,11 @@ class Syncer {
 				if ($claimed === null) {
 					continue;
 				}
+				if (!empty($claimed['by_itself'])) {
+					// Filing by itself never makes a folder (its checks require the folder to
+					// exist): one deleted or renamed since is refused, not made again (F-011).
+					$claimed['new_folders'] = [];
+				}
 				$this->execute($claimed, !empty($claimed['by_itself']) ? '' : (string)($claimed['approved_by'] ?? ''),
 					(string)$this->connection->filingAccount());
 			}
