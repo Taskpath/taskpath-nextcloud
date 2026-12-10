@@ -249,9 +249,39 @@ class Access {
 				}
 			}
 		}
+		// Once filed or on its way, the path is the hidden folder's too; an error may name it.
+		$intake = rtrim($this->connection->intakePath(), '/') . '/';
+		if (isset($filing['path']) && !str_starts_with((string)$filing['path'], $intake)) {
+			$filing['path'] = null;
+		}
+		$filing['error'] = null;
+		if (is_array($filing['action'] ?? null)) {
+			$filing['action']['error'] = null;
+		}
 		$filing['destination_hidden'] = true;
 		$filing['can_decide'] = false;
 		return $filing;
+	}
+
+	/**
+	 * Whether this person may see a rule's folder pattern: the folders it names
+	 * before its first placeholder ("Staff/Payslips" of "Staff/Payslips/{year}")
+	 * must not be hidden from them, as for a proposal (seesFolder()).
+	 */
+	public function seesRule(string $uid, string $folderPattern): bool {
+		return $this->seesFolder($uid, self::fixedPart($folderPattern));
+	}
+
+	/** The folders of a pattern before its first placeholder. */
+	public static function fixedPart(string $pattern): string {
+		$fixed = [];
+		foreach (explode('/', $pattern) as $segment) {
+			if (str_contains($segment, '{')) {
+				break;
+			}
+			$fixed[] = $segment;
+		}
+		return implode('/', $fixed);
 	}
 
 	/** Approve, change or skip: read the document, and file it where it's going. */

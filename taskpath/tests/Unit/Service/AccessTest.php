@@ -242,6 +242,38 @@ class AccessTest extends TestCase {
 		$this->assertNull($this->access->forViewer('bob', null));
 	}
 
+	public function testASkippedFailedOrUndoneFilingIntoAHiddenFolderKeepsItHiddenToo(): void {
+		$this->archive();
+		$this->sees('bob', self::ARCHIVE, $this->folder(self::ARCHIVE, children: ['Administratie' => $this->folder(21)]));
+		$failed = ['file_id' => 5, 'status' => 'failed', 'path' => '/Finance/Archief/Personeel/Loonstroken/2026/Loonstrook.pdf',
+			'error' => 'Could not move it to Personeel/Loonstroken/2026',
+			'action' => ['folder' => 'Personeel/Loonstroken/2026', 'name' => 'Loonstrook.pdf', 'error' => 'Personeel is locked'],
+			'proposal' => ['folder' => 'Personeel/Loonstroken/2026', 'name' => 'Loonstrook.pdf', 'new_folders' => []]];
+
+		$seen = $this->access->forViewer('bob', $failed);
+		$this->assertTrue($seen['destination_hidden']);
+		$this->assertNull($seen['path']);
+		$this->assertStringNotContainsString('Personeel', json_encode($seen));
+
+		$undone = ['path' => '/Finance/Inbox/Loonstrook.pdf'] + $failed;
+		$this->assertSame('/Finance/Inbox/Loonstrook.pdf', $this->access->forViewer('bob', $undone)['path'], 'back in the intake folder: that path he sees');
+	}
+
+	public function testARuleIntoAHiddenFolderIsHidden(): void {
+		$this->archive();
+		$this->sees('bob', self::ARCHIVE, $this->folder(self::ARCHIVE, children: ['Administratie' => $this->folder(21, children: ['Inkoop' => $this->folder(22)])]));
+		$this->sees('carl', self::INTAKE, $this->folder(self::INTAKE)); // only the intake folder, not the archive
+
+		$this->assertSame('Personeel/Loonstroken', Access::fixedPart('Personeel/Loonstroken/{year}'));
+		$this->assertSame('', Access::fixedPart('{party}/{year}'));
+		$this->assertFalse($this->access->seesRule('bob', 'Personeel/Loonstroken/{year}'));
+		$this->assertTrue($this->access->seesRule('bob', 'Administratie/Inkoop/{year}/{party}'));
+		$this->assertTrue($this->access->seesRule('bob', 'Nieuw/{year}'), 'a folder nobody has yet names nothing hidden');
+		$this->assertTrue($this->access->seesRule('bob', '{party}/{year}'));
+		$this->assertFalse($this->access->seesRule('carl', 'Administratie/Inkoop/{year}'), 'no view of the archive at all');
+		$this->assertTrue($this->access->seesRule('anna', 'Personeel/Loonstroken/{year}'), 'the filing account sees it all');
+	}
+
 	public function testAShareOfOnlyASubfolderNeedsTheFilingAccountToStillSeeTheArchive(): void {
 		$this->sees('bob', 22, $this->folder(22)); // and anna no longer sees anything
 

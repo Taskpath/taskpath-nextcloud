@@ -151,8 +151,9 @@ class InboxController extends Controller {
 				// No filing yet: the background job sends it (0052 §1); the page shows it as being read.
 				if ($filing !== null && in_array($filing['status'], ['proposed', 'needs_look'], true)) {
 					$filing['can_decide'] = $this->access->canDecide($uid, $filing);
-					$filing = $this->access->forViewer($uid, $filing);
 				}
+				// Whatever its state (skipped, failed, undone): a folder hidden from them stays hidden.
+				$filing = $this->access->forViewer($uid, $filing);
 				$documents[] = [
 					'file' => [
 						'id' => $node->getId(),
@@ -172,6 +173,7 @@ class InboxController extends Controller {
 			$filed = array_values(array_filter($filings, fn ($f) => $f['status'] === 'filed'
 				|| (($f['proposal']['undone'] ?? 0) > 0)));
 			foreach ($filed as &$item) {
+				$item = $this->access->forViewer($uid, $item) ?? $item;
 				$item['undoable'] = !empty($item['undoable']) && $this->access->canUndo($uid, $item);
 			}
 			unset($item);

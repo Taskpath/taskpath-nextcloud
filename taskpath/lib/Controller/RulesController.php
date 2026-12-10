@@ -26,7 +26,8 @@ use OCP\IUserSession;
  * the rule per kind of document, set by hand, put back to what was learned,
  * or learned again from the archive's names. Only the people who may choose
  * the archive may change the rules (0054): admins, the archive's folder
- * managers and the filing account. Everyone with the intake folder sees them.
+ * managers and the filing account. Everyone with the intake folder sees them,
+ * except a rule into a folder hidden from them.
  */
 class RulesController extends Controller {
 	public function __construct(
@@ -92,11 +93,26 @@ class RulesController extends Controller {
 	private function answer(callable $work): DataResponse {
 		try {
 			$work();
-			return new DataResponse($this->rules->view() + ['may_edit' => $this->mayEdit($this->uid())]);
+			return new DataResponse($this->visible($this->rules->view()) + ['may_edit' => $this->mayEdit($this->uid())]);
 		} catch (TaskpathException $e) {
 			$status = $e->status === Http::STATUS_UNPROCESSABLE_ENTITY ? Http::STATUS_UNPROCESSABLE_ENTITY : Http::STATUS_BAD_GATEWAY;
 			return new DataResponse(['error' => $e->getMessage(), 'problems' => $e->problems], $status);
 		}
+	}
+
+	/**
+	 * The rules as this person may see them: a rule into a folder hidden from
+	 * them (team folder ACL, or an archive they only share the intake folder of)
+	 * is left out, so its folder's name isn't shown (hardening F-020).
+	 */
+	private function visible(array $view): array {
+		$uid = $this->uid();
+		if (isset($view['rules'])) {
+			$view['rules'] = array_values(array_filter($view['rules'], fn (array $rule): bool
+				=> $this->access->seesRule($uid, (string)($rule['pattern']['folder'] ?? $rule['folder'] ?? ''))
+				&& $this->access->seesRule($uid, (string)($rule['learned']['folder'] ?? ''))));
+		}
+		return $view;
 	}
 
 	/** The rule as people read it, for the Activity line. */
