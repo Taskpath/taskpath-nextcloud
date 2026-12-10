@@ -19,6 +19,8 @@
 			<li>{{ t('taskpath', 'Proposal ready') }}</li>
 		</ol>
 
+		<p v-if="status === 'failed' && filing.error" class="muted small">{{ filing.error }}</p>
+
 		<template v-if="proposal">
 			<ul v-if="reasons.length" class="reasons">
 				<li v-for="reason in reasons" :key="reason">{{ reason }}</li>

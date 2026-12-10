@@ -115,7 +115,7 @@
 			}
 			if (filing.status === 'filed') return this.render(this.note(t('Filed.'), 'ok'))
 			if (filing.status === 'skipped') return this.render(this.note(t('Skipped. It stays here.')))
-			if (filing.status === 'failed') return this.render(this.note(t('Taskpath couldn\'t read this document.'), 'error'))
+			if (filing.status === 'failed') return this.render(this.note(filing.error || t('Taskpath couldn\'t read this document.'), 'error'))
 			this.proposal(filing)
 		}
 
