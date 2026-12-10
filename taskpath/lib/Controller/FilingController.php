@@ -96,6 +96,8 @@ class FilingController extends Controller {
 			if ($this->access->isIntakeDestination($this->uid(), $destination)) {
 				$this->ensure(false, $this->l->t('Documents can\'t be filed into the %1$s folder.', [basename($this->connection->intakePath())]));
 			}
+			// Deleted, or moved out of reach in Files while it waited: say that, not "no access" (F-022).
+			$this->ensure($this->access->canRead($this->uid(), (int)$filing['file_id']), $this->l->t('This document isn\'t in %1$s any more: it was moved or deleted in Files.', [basename($this->connection->intakePath())]));
 			$this->ensure($this->access->canDecide($this->uid(), $filing, $folder));
 			if ($folder === null) {
 				// Approving the proposal as it is: a folder renamed or deleted while it waited
