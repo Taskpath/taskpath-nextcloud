@@ -10,7 +10,10 @@
 			</span>
 		</div>
 
-		<ol v-if="(!filing && !paused) || ['pending', 'processing'].includes(status)" class="steps" :aria-label="t('taskpath', 'Progress')">
+		<p v-if="!filing && doc.refused" class="muted small">
+			{{ t('taskpath', 'Taskpath can\'t read this file: it is larger than 25 MB or incomplete. File it by hand, or drop a smaller copy.') }}
+		</p>
+		<ol v-else-if="(!filing && !paused) || ['pending', 'processing'].includes(status)" class="steps" :aria-label="t('taskpath', 'Progress')">
 			<li class="steps__done">{{ t('taskpath', 'Received') }}</li>
 			<li :class="filing ? 'steps__now' : ''">{{ t('taskpath', 'Reading') }}</li>
 			<li>{{ t('taskpath', 'Proposal ready') }}</li>
@@ -86,6 +89,7 @@ const facts = computed(() => Object.entries(LABELS).filter(([field]) => filing.v
 
 const pill = computed(() => {
 	// Not sent yet. While filing is paused (design 0054) nothing is read, so it's waiting.
+	if (!filing.value && props.doc.refused) return { kind: 'look', text: t('taskpath', 'Can\'t be read') }
 	if (!filing.value && props.paused) return { kind: 'quiet', text: t('taskpath', 'Waiting: filing is paused') }
 	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Being read…') }
 	if (['pending', 'processing'].includes(status.value)) return { kind: 'busy', busy: true, text: t('taskpath', 'Reading…') }

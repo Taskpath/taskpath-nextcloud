@@ -9,6 +9,7 @@ use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\ArchiveFinder;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
+use OCA\Taskpath\Service\Pace;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
@@ -47,6 +48,7 @@ class InboxController extends Controller {
 		private IL10N $l,
 		private IGroupManager $groups,
 		private IURLGenerator $urls,
+		private Pace $pace,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -159,6 +161,9 @@ class InboxController extends Controller {
 						'url' => $this->urls->linkToRoute('files.View.showFile', ['fileid' => $node->getId()]),
 					],
 					'filing' => $filing,
+					// Taskpath refused this version for good (too large, incomplete): it
+					// won't be read, so the page says so instead of "Being read".
+					'refused' => $filing === null && $this->pace->gaveUp($node->getId(), $node->getEtag()),
 				];
 			}
 			usort($documents, fn ($a, $b) => $b['file']['mtime'] <=> $a['file']['mtime']);
