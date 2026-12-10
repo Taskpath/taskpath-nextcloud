@@ -84,6 +84,10 @@
 			<NcButton variant="tertiary" :disabled="choosing" @click="chooseArchive">
 				{{ t('taskpath', 'Choose another archive folder') }}
 			</NcButton>
+			<span v-if="state.team_folders === false">
+				{{ t('taskpath', 'Team folders are part of the Business plan.') }}
+				<a class="upgrade" :href="state.upgrade_url" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
+			</span>
 		</p>
 	</div>
 </template>
@@ -241,6 +245,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .muted { color: var(--color-text-maxcontrast); }
 .small { font-size: .9em; }
 code { font-size: .9em; }
+.upgrade { text-decoration: underline; }
 .inbox__head {
 	display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px;
 	h2 { font-size: 1.6em; margin: 0; }

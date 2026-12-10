@@ -94,6 +94,18 @@ class TaskpathClientTest extends TestCase {
 		$client->exchange('code', 'verifier');
 	}
 
+	public function testTheConnectionTellsThePlan(): void {
+		$client = $this->client(200, '{"workspace":{"name":"Acme"},"plan":{"key":"starter","features":["autonomy"]}}');
+		$this->connection->expects($this->once())->method('rememberPlan')->with(['key' => 'starter', 'features' => ['autonomy']]);
+		$client->connection();
+	}
+
+	public function testConnectingTellsThePlan(): void {
+		$client = $this->client(200, '{"token":"t","plan":{"key":"trial","features":["team_folders"]}}');
+		$this->connection->expects($this->once())->method('rememberPlan')->with(['key' => 'trial', 'features' => ['team_folders']]);
+		$client->exchange('code', 'verifier');
+	}
+
 	public function testAnOlderTaskpathNamesNoReadUrl(): void {
 		$client = $this->client(200, '{"workspace":{"name":"Acme"}}');
 		$this->connection->expects($this->once())->method('rememberReadUrl')->with(null);

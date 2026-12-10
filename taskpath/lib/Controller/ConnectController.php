@@ -117,6 +117,19 @@ class ConnectController extends Controller {
 		if (!$archiveFolder instanceof Folder) {
 			return new DataResponse(['error' => $this->l->t('Pick a folder')], Http::STATUS_BAD_REQUEST);
 		}
+		// Team folders are a Business feature (0054 step 8). Ask Taskpath for the
+		// plan first, so an upgrade a moment ago counts.
+		$teamFolder = $this->teamFolders->of($archiveFolder);
+		if ($teamFolder !== null) {
+			try {
+				$this->client->connection();
+			} catch (\Exception) {
+				// Use the plan we were last told; Taskpath checks again below.
+			}
+			if (!$this->connection->planAllows('team_folders')) {
+				return $this->teamFoldersRefused();
+			}
+		}
 		$parent = $this->teamFolders->intakeParent($archiveFolder, $home);
 		$asAccount = $uid === $this->connection->filingAccount();
 		if (!$asAccount && ($this->filingAccount->folderInView($archiveFolder->getId()) === null
@@ -132,7 +145,6 @@ class ConnectController extends Controller {
 
 		// A team folder is given to groups, not shared: everyone in them already has
 		// the intake folder, so there's nothing to copy (design 0054).
-		$teamFolder = $this->teamFolders->of($archiveFolder);
 		$sharedWith = $teamFolder === null ? $this->shareLikeArchive($archiveFolder, $intake, $uid) : [];
 
 		// Paths as the filing account sees them: that's whose view background work uses.
@@ -140,14 +152,19 @@ class ConnectController extends Controller {
 			: $this->filingAccount->relativePath($this->filingAccount->folderInView($archiveFolder->getId()) ?? $archiveFolder);
 		$intakeInView = $asAccount ? null : $this->filingAccount->folderInView($intake->getId());
 		$intakePath = $intakeInView !== null ? $this->filingAccount->relativePath($intakeInView) : $home->getRelativePath($intake->getPath());
+		$before = [$this->connection->archiveId(), $this->connection->intakeId(), $this->connection->archivePath(), $this->connection->intakePath()];
 		$this->connection->saveFolders($archiveFolder->getId(), $intake->getId(), $archivePath, $intakePath);
 		// The filing account is checked against the new folders right away.
 		$this->filingAccount->check();
 		try {
 			$this->client->updateConnection(['archive_path' => $archivePath, 'intake_path' => $intakePath,
-				'language' => $this->l->getLanguageCode()]);
+				'language' => $this->l->getLanguageCode(), 'team_folder' => $teamFolder !== null]);
 			$this->snapshot->send();
 		} catch (TaskpathException $e) {
+			if ($e->status === Http::STATUS_PAYMENT_REQUIRED && $e->getMessage() === 'plan_feature') {
+				$this->connection->restoreFolders(...$before);
+				return $this->teamFoldersRefused();
+			}
 			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_GATEWAY);
 		}
 		return new DataResponse(['archive' => $archivePath, 'intake' => $intakePath, 'shared_with' => $sharedWith,
@@ -156,6 +173,11 @@ class ConnectController extends Controller {
 			'team_folder' => $teamFolder === null ? null
 				: ['name' => $teamFolder->name, 'groups' => $this->teamFolders->groupNames($teamFolder->id)],
 			'intake_url' => $this->urls->linkToRoute('files.View.showFile', ['fileid' => $intake->getId()])]);
+	}
+
+	private function teamFoldersRefused(): DataResponse {
+		return new DataResponse(['error' => $this->l->t('Team folders are part of the Business plan. Pick a folder in your own files, or upgrade.'),
+			'reason' => 'plan_feature', 'upgrade_url' => $this->connection->upgradeUrl()], Http::STATUS_PAYMENT_REQUIRED);
 	}
 
 	/**

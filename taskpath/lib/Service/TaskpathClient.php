@@ -24,12 +24,14 @@ class TaskpathClient {
 	public function exchange(string $code, string $verifier): array {
 		$answer = $this->request('POST', '/api/v1/connect/exchange', ['json' => ['code' => $code, 'code_verifier' => $verifier]], auth: false);
 		$this->connection->rememberReadUrl($answer['read_url'] ?? null);
+		$this->connection->rememberPlan($answer['plan'] ?? null);
 		return $answer;
 	}
 
 	public function connection(): array {
 		$answer = $this->request('GET', '/api/v1/connection', timeout: 5);
 		$this->connection->rememberReadUrl($answer['read_url'] ?? null);
+		$this->connection->rememberPlan($answer['plan'] ?? null);
 		return $answer;
 	}
 

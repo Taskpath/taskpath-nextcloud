@@ -28,6 +28,9 @@
 			<h3><?php p($l->t('Where do your documents belong?')); ?></h3>
 			<p class="taskpath-hint"><?php p($l->t('Pick the folder you file documents in. Taskpath learns how it\'s organised from the folder and file names (not their contents) and creates a "To file" folder next to it.')); ?></p>
 			<button id="taskpath-pick" class="primary"><?php p($l->t('Choose folder')); ?></button>
+			<?php if (!$_['team_folders']): ?>
+				<p class="taskpath-hint"><?php p($l->t('Team folders are part of the Business plan.')); ?> <a href="<?php p($_['upgrade_url']); ?>" target="_blank" rel="noopener" style="text-decoration: underline"><?php p($l->t('Upgrade')); ?></a></p>
+			<?php endif; ?>
 			<p id="taskpath-setup-status" class="taskpath-hint" aria-live="polite"></p>
 		</div>
 	<?php else: ?>
@@ -81,6 +84,9 @@
 				</table>
 			<?php endif; ?>
 			<button id="taskpath-pick" class="taskpath-secondary"><?php p($l->t('Choose another archive folder')); ?></button>
+			<?php if (!$_['team_folders']): ?>
+				<p class="taskpath-hint"><?php p($l->t('Team folders are part of the Business plan.')); ?> <a href="<?php p($_['upgrade_url']); ?>" target="_blank" rel="noopener" style="text-decoration: underline"><?php p($l->t('Upgrade')); ?></a></p>
+			<?php endif; ?>
 			<p id="taskpath-setup-status" class="taskpath-hint" aria-live="polite"></p>
 		</div>
 	<?php endif; ?>
