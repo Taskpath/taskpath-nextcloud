@@ -95,6 +95,7 @@ const pill = computed(() => {
 	// Not sent yet. While filing is paused (design 0054) nothing is read, so it's waiting.
 	if (!filing.value && props.doc.refused) return { kind: 'look', text: t('taskpath', 'Can\'t be read') }
 	if (!filing.value && props.paused) return { kind: 'quiet', text: t('taskpath', 'Waiting: filing is paused') }
+	if (!filing.value && props.doc.later) return { kind: 'quiet', text: t('taskpath', 'Waiting: Taskpath can\'t read it just now and tries again by itself') }
 	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Being read…') }
 	if (['pending', 'processing'].includes(status.value)) return { kind: 'busy', busy: true, text: t('taskpath', 'Reading…') }
 	if (['approved', 'executing'].includes(action.value.state)) return { kind: 'busy', busy: true, text: t('taskpath', 'Filing…') }

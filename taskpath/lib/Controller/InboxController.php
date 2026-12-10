@@ -166,6 +166,10 @@ class InboxController extends Controller {
 					// Taskpath refused this version for good (too large, incomplete): it
 					// won't be read, so the page says so instead of "Being read".
 					'refused' => $filing === null && $this->pace->gaveUp($node->getId(), $node->getEtag()),
+					// Taskpath (or the AI service behind it) answered "later", or couldn't be reached:
+					// the document waits and is sent again by itself, so the page says that instead
+					// of "Being read" (F-023).
+					'later' => $filing === null && ($this->pace->laterCount($node->getId()) > 0 || $this->pace->notBefore() > time()),
 				];
 			}
 			usort($documents, fn ($a, $b) => $b['file']['mtime'] <=> $a['file']['mtime']);
