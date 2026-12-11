@@ -63,7 +63,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
-const props = defineProps({ doc: { type: Object, required: true }, archive: { type: String, default: '' }, paused: { type: Boolean, default: false } })
+const props = defineProps({ doc: { type: Object, required: true }, archive: { type: String, default: '' }, paused: { type: Boolean, default: false }, usedUp: { type: Boolean, default: false } })
 const emit = defineEmits(['approve', 'skip'])
 
 const REASONS = {
@@ -74,10 +74,12 @@ const REASONS = {
 	missing_fields: () => t('taskpath', 'Some details for the name weren\'t found.'),
 	party_unsure: () => t('taskpath', 'The name was matched to a similar name Taskpath already knows. Check it.'),
 	party_unknown: () => t('taskpath', 'This name doesn\'t appear in the archive yet for this kind of document. Check that it\'s right.'),
+	party_unproven: () => t('taskpath', 'Taskpath hasn\'t yet seen this kind of document go into a folder per sender in this archive. Check the folder.'),
+	addressed_elsewhere: () => t('taskpath', 'It is addressed to another organisation. Check that it belongs in this archive.'),
 	already_there: () => t('taskpath', 'A document with this name is already in that folder. It may be a duplicate.'),
 	similar_elsewhere: () => t('taskpath', 'Documents named like this one are filed in more than one place. Check where this one goes.'),
 }
-const LABELS = { party: () => t('taskpath', 'From'), date: () => t('taskpath', 'Date'), period: () => t('taskpath', 'Period'), reference: () => t('taskpath', 'Reference') }
+const LABELS = { party: () => t('taskpath', 'From'), addressee: () => t('taskpath', 'To'), date: () => t('taskpath', 'Date'), period: () => t('taskpath', 'Period'), reference: () => t('taskpath', 'Reference') }
 
 const filing = computed(() => props.doc.filing)
 const status = computed(() => filing.value?.status)
@@ -95,6 +97,7 @@ const pill = computed(() => {
 	// Not sent yet. While filing is paused (design 0054) nothing is read, so it's waiting.
 	if (!filing.value && props.doc.refused) return { kind: 'look', text: t('taskpath', 'Can\'t be read') }
 	if (!filing.value && props.paused) return { kind: 'quiet', text: t('taskpath', 'Waiting: filing is paused') }
+	if (!filing.value && props.usedUp) return { kind: 'quiet', text: t('taskpath', 'Waiting: your plan\'s documents are used up') }
 	if (!filing.value && props.doc.later) return { kind: 'quiet', text: t('taskpath', 'Waiting: Taskpath can\'t read it just now and tries again by itself') }
 	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Being read…') }
 	if (['pending', 'processing'].includes(status.value)) return { kind: 'busy', busy: true, text: t('taskpath', 'Reading…') }

@@ -46,6 +46,22 @@ class Pace {
 	public function succeeded(): void {
 		$this->config->setValueInt(Application::APP_ID, 'send_failures', 0);
 		$this->config->setValueInt(Application::APP_ID, 'send_not_before', 0);
+		$this->config->setValueString(Application::APP_ID, 'send_refused', '');
+	}
+
+	/**
+	 * Taskpath refused the workspace (402): its plan's documents are used up.
+	 * The page says so, with the upgrade link, until a document is read again
+	 * (F-026, Joachim 11 Dec 2026).
+	 */
+	public function refused(string $why): void {
+		$this->config->setValueString(Application::APP_ID, 'send_refused', $why !== '' ? $why : 'allowance_reached');
+	}
+
+	/** Why Taskpath refuses the workspace now, or null. */
+	public function refusal(): ?string {
+		$why = $this->config->getValueString(Application::APP_ID, 'send_refused', '');
+		return $why !== '' ? $why : null;
 	}
 
 	/**

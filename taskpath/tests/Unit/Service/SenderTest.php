@@ -165,6 +165,19 @@ class SenderTest extends TestCase {
 		$this->assertGreaterThanOrEqual(time() + 60, $this->pace->notBefore());
 	}
 
+	public function testARefusedWorkspaceWaitsFifteenMinutesAndThePageSaysWhy(): void {
+		$this->file(1, 'a.pdf', 100);
+		$this->file(2, 'b.pdf', 200);
+		$this->client->method('filingForFile')->willReturn(null);
+		$this->sends(fn () => throw new TaskpathException('allowance_reached', 402, 900));
+
+		$this->assertSame(0, $this->sender()->run(1000));
+		$this->assertSame([1], $this->sent, 'a refusal holds every document back');
+		$this->assertSame('allowance_reached', $this->pace->refusal());
+		$this->assertGreaterThanOrEqual(time() + 900, $this->pace->notBefore());
+		$this->assertLessThan(time() + 1000, $this->pace->notBefore(), 'fifteen minutes and a little jitter, not a day');
+	}
+
 	public function testTaskpathUnreachableBacksOffInsteadOfFailing(): void {
 		$this->file(1, 'a.pdf', 100);
 		$this->unreachable = true;

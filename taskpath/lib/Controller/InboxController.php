@@ -75,6 +75,8 @@ class InboxController extends Controller {
 			// Team folders are a Business feature (0054 step 8); the picker says so up front.
 			'team_folders' => $this->connection->planAllows('team_folders'),
 			'upgrade_url' => $this->connection->upgradeUrl(),
+			// Taskpath refuses the workspace: the plan's documents are used up (F-026).
+			'used_up' => $this->pace->refusal() !== null,
 			// The intake folder is shared with this person (0020): they get the page.
 			'has_access' => $this->access->intakeFor($uid) !== null,
 			'owner' => $this->filingAccount->displayName(),

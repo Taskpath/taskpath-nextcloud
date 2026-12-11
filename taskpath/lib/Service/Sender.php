@@ -125,6 +125,9 @@ class Sender {
 				if ($code >= 500) {
 					$this->pace->later($fileId, $now);
 				}
+				if ($code === 402) {
+					$this->pace->refused($e->getMessage());
+				}
 				// Refused for the workspace (402), or "later" twice in a row: wait for everything.
 				$wait = $this->pace->failed(time(), $e->retryAfter);
 				$this->logger->info('Taskpath: not read now (' . $code . '), trying again in ' . $wait . ' s', ['app' => 'taskpath']);

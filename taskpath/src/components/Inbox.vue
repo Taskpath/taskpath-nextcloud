@@ -35,6 +35,12 @@
 		<FilingAccountNotice v-if="state.filing_account && state.filing_account.problem"
 			:account="state.filing_account" @changed="reload" />
 
+		<!-- The plan's documents are used up (F-026): new documents wait in To file until the plan allows more. -->
+		<p v-if="state.used_up" class="used-up" role="status">
+			{{ t('taskpath', 'Your plan\'s documents are used up. New documents wait in To file and are read once your plan allows more.') }}
+			<a v-if="state.upgrade_url" class="upgrade" :href="state.upgrade_url" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
+		</p>
+
 		<div class="inbox__cols">
 			<section :aria-label="t('taskpath', 'Arrived')">
 				<div class="col-title">
@@ -71,6 +77,7 @@
 				<TransitionGroup name="row" tag="div" class="rows">
 					<DocumentRow v-for="doc in documents" :key="doc.file.id" :doc="doc" :archive="state.archive"
 						:paused="!!(state.filing_account && state.filing_account.problem)"
+						:used-up="!!state.used_up"
 						@approve="approve" @skip="skip" />
 				</TransitionGroup>
 			</section>
@@ -250,6 +257,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .small { font-size: .9em; }
 code { font-size: .9em; }
 .upgrade { text-decoration: underline; }
+.used-up { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--border-radius-large); background: var(--color-warning-hover, var(--color-background-dark)); }
 .inbox__head {
 	display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px;
 	h2 { font-size: 1.6em; margin: 0; }
