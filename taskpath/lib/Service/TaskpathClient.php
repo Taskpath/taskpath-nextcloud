@@ -112,8 +112,13 @@ class TaskpathClient {
 		return $this->request('POST', '/api/v1/filings/' . $id . '/approve', ['json' => $body]);
 	}
 
-	public function undo(int $id, array $user): array {
-		return $this->request('POST', '/api/v1/filings/' . $id . '/undo', ['json' => ['user' => $user]]);
+	public function undo(int $id, array $user, ?string $path = null): array {
+		$body = ['user' => $user];
+		if ($path !== null && str_starts_with($path, '/')) {
+			// Where the document is now: the move may have had to pick a free name.
+			$body['path'] = $path;
+		}
+		return $this->request('POST', '/api/v1/filings/' . $id . '/undo', ['json' => $body]);
 	}
 
 	public function profile(): array {

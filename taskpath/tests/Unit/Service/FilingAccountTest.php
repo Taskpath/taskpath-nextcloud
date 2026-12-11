@@ -12,6 +12,8 @@ use OCA\Taskpath\Service\AccessDenied;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
 use OCA\Taskpath\Service\TaskpathClient;
+use OCA\Taskpath\Service\TeamFolder;
+use OCA\Taskpath\Service\TeamFolders;
 use OCP\Files\Config\ICachedMountFileInfo;
 use OCP\Files\Config\IUserMountCache;
 use OCP\Files\Folder;
@@ -25,6 +27,7 @@ use OCP\IUserManager;
 use OCP\L10N\IFactory;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
+use OCP\Share\IManager as Shares;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -52,6 +55,10 @@ class FilingAccountTest extends TestCase {
 	private array $managers = [];
 	/** @var list<string> who Nextcloud says has the folders */
 	private array $mounted = [];
+	/** @var list<string> who the team folder is given to */
+	private array $teamMembers = [];
+	/** @var list<string> who a folder of someone's own is shared with, the owner included */
+	private array $sharedWith = [];
 	/** @var list<string> */
 	private array $notified = [];
 	private int $dismissed = 0;
@@ -148,7 +155,15 @@ class FilingAccountTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($folders);
 
-		return new FilingAccount($connection, $root, $users, $groups, $mounts, $notifications, $this->client, $l10n, $container, new NullLogger());
+		$teamFolders = $this->createMock(TeamFolders::class);
+		$teamFolders->method('of')->willReturnCallback(fn (Folder $node): ?TeamFolder => $node->getMountPoint() instanceof GroupMountPoint
+			? new TeamFolder(self::TEAM_FOLDER, 'Finance', true) : null);
+		$teamFolders->method('memberIds')->willReturnCallback(fn (): array => $this->teamMembers);
+		$shares = $this->createMock(Shares::class);
+		$shares->method('getAccessList')->willReturnCallback(fn (): array => ['users' => $this->sharedWith]);
+
+		return new FilingAccount($connection, $root, $users, $groups, $mounts, $notifications, $this->client, $l10n, $container, new NullLogger(),
+			$teamFolders, $shares);
 	}
 
 	private function folder(int $id, bool $readable = true, bool $creatable = true, ?IMountPoint $mount = null, ?string $owner = null): Folder {
@@ -349,5 +364,37 @@ class FilingAccountTest extends TestCase {
 
 		$this->assertSame(['anna', 'carol', 'bob'], array_column($people, 'id'));
 		$this->assertSame([null, null, FilingAccount::READ_ONLY], array_column($people, 'problem'));
+	}
+
+	public function testAColleagueWhoNeverOpenedFilesIsListedFromTheTeamFoldersGroups(): void {
+		$this->hasFolders('anna', mount: $this->teamFolder());
+		$this->teamMembers = ['anna', 'carol'];
+		// Carol never used Files: Nextcloud hasn't recorded her folders yet, but
+		// opening them (as checking her does) works.
+		$this->views['carol'][self::INTAKE] = [$this->folder(self::INTAKE, mount: $this->teamFolder())];
+		$this->views['carol'][self::ARCHIVE] = [$this->folder(self::ARCHIVE, mount: $this->teamFolder())];
+
+		$people = $this->service()->candidates();
+
+		$this->assertSame(['anna', 'carol'], array_column($people, 'id'));
+		$this->assertSame([null, null], array_column($people, 'problem'));
+	}
+
+	public function testAColleagueAFolderIsSharedWithIsListedBeforeOpeningFiles(): void {
+		$this->hasFolders('anna', owner: 'anna');
+		$this->sharedWith = ['anna', 'bob'];
+
+		$people = $this->service()->candidates();
+
+		$this->assertSame(['anna', 'bob'], array_column($people, 'id'));
+		$this->assertSame(FilingAccount::NO_INTAKE, $people[1]['problem'], 'shown, with what stops him until his folders exist');
+	}
+
+	public function testADisabledColleagueIsNotListed(): void {
+		$this->hasFolders('anna', owner: 'anna');
+		$this->user('dave', 'Dave', enabled: false);
+		$this->sharedWith = ['anna', 'dave'];
+
+		$this->assertSame(['anna'], array_column($this->service()->candidates(), 'id'));
 	}
 }

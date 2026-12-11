@@ -3,8 +3,12 @@
 		<header class="inbox__head">
 			<div>
 				<h2>{{ intakeName }}</h2>
-				<p class="muted">
+				<p class="muted head__meta">
 					{{ state.workspace }} · {{ t('taskpath', 'archive') }} <code>{{ state.archive }}</code>
+					<NcButton v-if="state.may_choose_archive" class="archive__change" variant="tertiary" size="small" :disabled="choosing"
+						:aria-label="t('taskpath', 'Choose another archive folder')" @click="chooseArchive">
+						{{ t('taskpath', 'Change') }}
+					</NcButton>
 					<template v-if="state.workspace_url">
 						·
 						<a class="workspace" :href="state.workspace_url" target="_blank" rel="noopener"
@@ -12,6 +16,10 @@
 							<img :src="logo" alt="" class="workspace__logo">{{ t('taskpath', 'Open in Taskpath') }}<span aria-hidden="true"> ↗</span>
 						</a>
 					</template>
+				</p>
+				<p v-if="state.may_choose_archive && state.team_folders === false" class="muted small archive__plan">
+					{{ t('taskpath', 'Team folders are part of the Business plan.') }}
+					<a class="upgrade" :href="state.upgrade_url" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
 				</p>
 			</div>
 			<div class="stats" aria-live="polite">
@@ -84,16 +92,6 @@
 			<RulesEditor @changed="refresh" />
 		</details>
 
-		<p v-if="state.may_choose_archive" class="inbox__archive muted small">
-			{{ t('taskpath', 'Archive: {archive}', { archive: (state.archive || '').replace(/^\//, '') }) }}
-			<NcButton variant="tertiary" :disabled="choosing" @click="chooseArchive">
-				{{ t('taskpath', 'Choose another archive folder') }}
-			</NcButton>
-			<span v-if="state.team_folders === false">
-				{{ t('taskpath', 'Team folders are part of the Business plan.') }}
-				<a class="upgrade" :href="state.upgrade_url" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
-			</span>
-		</p>
 	</div>
 </template>
 
@@ -299,12 +297,9 @@ code { font-size: .9em; }
 .row-leave-to { opacity: 0; transform: translateX(24px); }
 .row-enter-active, .row-leave-active, .feed-enter-active { transition: all .35s ease; }
 @media (prefers-reduced-motion: reduce) { .row-enter-active, .row-leave-active, .feed-enter-active { transition: none; } }
-.inbox__archive {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-top: 24px;
-}
+.head__meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; }
+.archive__change { margin-inline: -4px 2px; }
+.archive__plan { margin: 2px 0 0; }
 .how {
 	margin-top: 24px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large);
 	summary { cursor: pointer; font-weight: bold; }

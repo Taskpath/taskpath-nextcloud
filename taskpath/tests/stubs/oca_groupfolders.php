@@ -18,6 +18,11 @@ class FolderManager {
 		return false;
 	}
 
+	/** @return list<array{uid: string, displayname: string}> */
+	public function searchUsers(int $id, string $search = '', int $limit = 10, int $offset = 0): array {
+		return [];
+	}
+
 	/** Array in older versions, an object with a public `groups` in newer ones. */
 	public function getFolder(int $id): mixed {
 		return null;
