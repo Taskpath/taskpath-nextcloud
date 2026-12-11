@@ -77,6 +77,20 @@ class AccessTest extends TestCase {
 		]));
 	}
 
+	public function testAFullPathFromTheirOwnRootIsCutBackToTheArchive(): void {
+		$this->sees('anna', self::ARCHIVE, $this->folder(self::ARCHIVE, path: '/anna/files/Finance/Archief'));
+		$this->sees('ben', self::ARCHIVE, $this->folder(self::ARCHIVE, path: '/ben/files/Archief (Anna)'));
+
+		$this->assertSame('Administratie/Inkoop', $this->access->insideArchive('anna', '/Finance/Archief/Administratie/Inkoop'));
+		$this->assertSame('', $this->access->insideArchive('anna', '/Finance/Archief/'));
+		// As Ben sees it, under the name his share has.
+		$this->assertSame('Administratie', $this->access->insideArchive('ben', '/Archief (Anna)/Administratie'));
+		// Not the archive's path: left as it is, so the usual checks apply.
+		$this->assertSame('/Finance/Archief2/X', $this->access->insideArchive('anna', '/Finance/Archief2/X'));
+		$this->assertSame('/Elsewhere/X', $this->access->insideArchive('anna', '/Elsewhere/X'));
+		$this->assertSame('Administratie/Inkoop', $this->access->insideArchive('anna', 'Administratie/Inkoop'));
+	}
+
 	public function testTheIntakeFolderIsOnlyThereForPeopleItIsSharedWith(): void {
 		$this->sees('bob', self::INTAKE, $this->folder(self::INTAKE));
 
