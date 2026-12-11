@@ -93,8 +93,13 @@ class TaskpathClient {
 		return $filings[0] ?? null;
 	}
 
+	/** The recent filings; also remembers the workspace's usage that comes with them. */
 	public function recentFilings(): array {
-		return $this->request('GET', '/api/v1/filings')['filings'] ?? [];
+		$answer = $this->request('GET', '/api/v1/filings');
+		if (is_array($answer['allowance'] ?? null)) {
+			$this->connection->rememberAllowance($answer['allowance']);
+		}
+		return $answer['filings'] ?? [];
 	}
 
 	public function filing(int $id): array {
@@ -213,7 +218,8 @@ class TaskpathClient {
 			$answer = json_decode($body, true);
 			$error = is_array($answer) ? ($answer['error'] ?? null) : null;
 			$problems = is_array($answer) && is_array($answer['problems'] ?? null) ? $answer['problems'] : [];
-			throw new TaskpathException(is_string($error) ? $error : 'Taskpath answered ' . $status, $status, self::retryAfter($response), $problems);
+			throw new TaskpathException(is_string($error) ? $error : 'Taskpath answered ' . $status, $status, self::retryAfter($response), $problems,
+				is_array($answer) ? $answer : []);
 		}
 		return $body === '' ? [] : (json_decode($body, true) ?? []);
 	}

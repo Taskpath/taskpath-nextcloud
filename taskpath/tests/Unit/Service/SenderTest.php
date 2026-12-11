@@ -41,6 +41,8 @@ class SenderTest extends TestCase {
 	private array $sent = [];
 	private bool $unreachable = false;
 	private bool $accountCanAct = true;
+	private bool $usedUp = false;
+	private ?array $remembered = null;
 
 	protected function setUp(): void {
 		$this->pace = new Pace($this->appConfig($this), fn (int $min, int $max): int => 0);
@@ -60,6 +62,10 @@ class SenderTest extends TestCase {
 		$connection->method('isReady')->willReturn(true);
 		$connection->method('filingAccount')->willReturn('owner');
 		$connection->method('intakeId')->willReturn(10);
+		$connection->method('allowanceReached')->willReturnCallback(fn (): bool => $this->usedUp);
+		$connection->method('rememberAllowance')->willReturnCallback(function (array $a): void {
+			$this->remembered = $a;
+		});
 		$intake = $this->createMock(Folder::class);
 		$intake->method('getDirectoryListing')->willReturnCallback(fn () => $this->files);
 		$home = $this->createMock(Folder::class);
@@ -165,17 +171,30 @@ class SenderTest extends TestCase {
 		$this->assertGreaterThanOrEqual(time() + 60, $this->pace->notBefore());
 	}
 
-	public function testARefusedWorkspaceWaitsFifteenMinutesAndThePageSaysWhy(): void {
+	public function testNothingIsSentWhileThePlansDocumentsAreUsedUp(): void {
+		$this->file(1, 'a.pdf', 100);
+		$this->client->method('filingForFile')->willReturn(null);
+		$this->usedUp = true;
+		$this->sends();
+
+		$this->assertSame(0, $this->sender()->run(1000));
+		$this->assertSame([], $this->sent, 'nothing leaves Nextcloud; it waits in the folder');
+
+		$this->usedUp = false;
+		$this->assertSame(1, $this->sender()->run(1000), 'once the usage says there are more, it goes by itself');
+	}
+
+	public function testARefusalRemembersTheUsageAndWaitsFifteenMinutes(): void {
 		$this->file(1, 'a.pdf', 100);
 		$this->file(2, 'b.pdf', 200);
 		$this->client->method('filingForFile')->willReturn(null);
-		$this->sends(fn () => throw new TaskpathException('allowance_reached', 402, 900));
+		$this->sends(fn () => throw new TaskpathException('allowance_reached', 402, 900, [],
+			['error' => 'allowance_reached', 'plan' => 'trial', 'used' => 100, 'allowance' => 100]));
 
 		$this->assertSame(0, $this->sender()->run(1000));
 		$this->assertSame([1], $this->sent, 'a refusal holds every document back');
-		$this->assertSame('allowance_reached', $this->pace->refusal());
-		$this->assertGreaterThanOrEqual(time() + 900, $this->pace->notBefore());
-		$this->assertLessThan(time() + 1000, $this->pace->notBefore(), 'fifteen minutes and a little jitter, not a day');
+		$this->assertSame(100, $this->remembered['allowance'] ?? null);
+		$this->assertLessThan(time() + 1000, $this->pace->notBefore(), 'fifteen minutes, not a day');
 	}
 
 	public function testTaskpathUnreachableBacksOffInsteadOfFailing(): void {

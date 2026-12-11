@@ -122,4 +122,17 @@ class ConnectionTest extends TestCase {
 		$this->connection->restoreFolders(null, null, '', '');
 		$this->assertArrayNotHasKey('archive_path', $this->stored);
 	}
+	public function testTheAllowanceIsUsedUpUntilItResetsOrIsRaised(): void {
+		$this->assertFalse($this->connection->allowanceReached(), 'nothing reported yet');
+		$this->connection->rememberAllowance(['plan' => 'trial', 'used' => 100, 'allowance' => 100, 'resets_at' => null, 'upgrade_url' => 'https://taskpath.eu/pricing', 'other' => 'x']);
+		$this->assertTrue($this->connection->allowanceReached());
+		$this->assertArrayNotHasKey('other', $this->connection->allowance());
+
+		$this->connection->rememberAllowance(['plan' => 'business', 'used' => 100, 'allowance' => null]);
+		$this->assertFalse($this->connection->allowanceReached(), 'no limit after the upgrade');
+
+		$this->connection->rememberAllowance(['plan' => 'starter', 'used' => 150, 'allowance' => 150, 'resets_at' => '2026-12-01T00:00:00Z']);
+		$this->assertTrue($this->connection->allowanceReached(strtotime('2026-11-30T12:00:00Z')));
+		$this->assertFalse($this->connection->allowanceReached(strtotime('2026-12-01T00:00:01Z')), 'the month reset');
+	}
 }

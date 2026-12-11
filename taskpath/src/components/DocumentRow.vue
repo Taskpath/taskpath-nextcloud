@@ -13,6 +13,11 @@
 		<p v-if="!filing && doc.refused" class="muted small">
 			{{ t('taskpath', 'Taskpath can\'t read this file: it is larger than 25 MB or incomplete. File it by hand, or drop a smaller copy.') }}
 		</p>
+		<p v-else-if="!filing && doc.waiting" class="small waiting">
+			{{ waitingText }}
+			<a v-if="doc.waiting.upgrade_url && doc.waiting.reason === 'allowance_reached'" :href="doc.waiting.upgrade_url"
+				target="_blank" rel="noopener">{{ t('taskpath', 'More documents') }} ↗</a>
+		</p>
 		<ol v-else-if="(!filing && !paused) || ['pending', 'processing'].includes(status)" class="steps" :aria-label="t('taskpath', 'Progress')">
 			<li class="steps__done">{{ t('taskpath', 'Received') }}</li>
 			<li :class="filing ? 'steps__now' : ''">{{ t('taskpath', 'Reading') }}</li>
@@ -63,7 +68,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
-const props = defineProps({ doc: { type: Object, required: true }, archive: { type: String, default: '' }, paused: { type: Boolean, default: false }, usedUp: { type: Boolean, default: false } })
+const props = defineProps({ doc: { type: Object, required: true }, archive: { type: String, default: '' }, paused: { type: Boolean, default: false } })
 const emit = defineEmits(['approve', 'skip'])
 
 const REASONS = {
@@ -96,8 +101,9 @@ const facts = computed(() => Object.entries(LABELS).filter(([field]) => filing.v
 const pill = computed(() => {
 	// Not sent yet. While filing is paused (design 0054) nothing is read, so it's waiting.
 	if (!filing.value && props.doc.refused) return { kind: 'look', text: t('taskpath', 'Can\'t be read') }
+	// The plan's documents are used up: it isn't sent, it waits here (0024 §4, #9).
+	if (!filing.value && props.doc.waiting) return { kind: 'quiet', text: t('taskpath', 'Waiting') }
 	if (!filing.value && props.paused) return { kind: 'quiet', text: t('taskpath', 'Waiting: filing is paused') }
-	if (!filing.value && props.usedUp) return { kind: 'quiet', text: t('taskpath', 'Waiting: your plan\'s documents are used up') }
 	if (!filing.value && props.doc.later) return { kind: 'quiet', text: t('taskpath', 'Waiting: Taskpath can\'t read it just now and tries again by itself') }
 	if (!filing.value) return { kind: 'busy', busy: true, text: t('taskpath', 'Being read…') }
 	if (['pending', 'processing'].includes(status.value)) return { kind: 'busy', busy: true, text: t('taskpath', 'Reading…') }
@@ -106,6 +112,17 @@ const pill = computed(() => {
 	if (status.value === 'skipped') return { kind: 'quiet', text: t('taskpath', 'Skipped, stays here') }
 	if (status.value === 'failed') return { kind: 'look', text: t('taskpath', 'Couldn\'t be read') }
 	return { kind: 'ready', text: t('taskpath', 'Proposal ready') }
+})
+
+// Over the allowance a document isn't sent: it waits here, untouched (0024 §4, #9).
+const waitingText = computed(() => {
+	const w = props.doc.waiting || {}
+	if (w.reason === 'ai_budget_reached') return t('taskpath', 'Taskpath can\'t read more documents right now. This one stays here and is sent again later.')
+	if (w.resets_at) {
+		return t('taskpath', 'This month\'s documents are used up. This one stays here and is read from {date}.',
+			{ date: new Date(w.resets_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) })
+	}
+	return t('taskpath', 'The trial\'s documents are used up. This one stays here until there are more.')
 })
 
 const editing = ref(false)
@@ -150,6 +167,7 @@ function approve() {
 	&__done::before { content: "✓ "; color: var(--color-success); }
 	&__now { color: var(--color-main-text); font-weight: bold; }
 }
+.waiting { color: var(--color-text-maxcontrast); a { text-decoration: underline; margin-inline-start: 4px; } }
 .reasons { margin: 0; padding-left: 18px; color: var(--color-warning-text, var(--color-main-text)); }
 .dest {
 	display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; padding: 8px 10px;

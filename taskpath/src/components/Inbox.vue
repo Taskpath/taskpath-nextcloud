@@ -24,6 +24,10 @@
 			</div>
 			<div class="stats" aria-live="polite">
 				<template v-if="loaded">
+					<span v-if="usage" class="stat" :class="{ 'stat--near': usage.near }">
+						{{ usage.text }}
+						<a v-if="usage.near && usage.url" :href="usage.url" target="_blank" rel="noopener">{{ t('taskpath', 'More documents') }} ↗</a>
+					</span>
 					<span class="stat"><b>{{ waiting }}</b> {{ t('taskpath', 'waiting for you') }}</span>
 					<span class="stat stat--auto"><b>{{ autoToday }}</b> {{ t('taskpath', 'automatic today') }}</span>
 					<span class="stat"><b>{{ filedToday }}</b> {{ t('taskpath', 'filed today') }}</span>
@@ -34,12 +38,6 @@
 
 		<FilingAccountNotice v-if="state.filing_account && state.filing_account.problem"
 			:account="state.filing_account" @changed="reload" />
-
-		<!-- The plan's documents are used up (F-026): new documents wait in To file until the plan allows more. -->
-		<p v-if="state.used_up" class="used-up" role="status">
-			{{ t('taskpath', 'Your plan\'s documents are used up. New documents wait in To file and are read once your plan allows more.') }}
-			<a v-if="state.upgrade_url" class="upgrade" :href="state.upgrade_url" target="_blank" rel="noopener">{{ t('taskpath', 'Upgrade') }}</a>
-		</p>
 
 		<div class="inbox__cols">
 			<section :aria-label="t('taskpath', 'Arrived')">
@@ -77,7 +75,6 @@
 				<TransitionGroup name="row" tag="div" class="rows">
 					<DocumentRow v-for="doc in documents" :key="doc.file.id" :doc="doc" :archive="state.archive"
 						:paused="!!(state.filing_account && state.filing_account.problem)"
-						:used-up="!!state.used_up"
 						@approve="approve" @skip="skip" />
 				</TransitionGroup>
 			</section>
@@ -150,6 +147,7 @@ async function useArchive(path) {
 const documents = ref([])
 const filed = ref([])
 const offers = ref([])
+const allowance = ref(null)
 const loaded = ref(false)
 const dragging = ref(false)
 const fresh = ref(new Set())
@@ -161,6 +159,16 @@ const intakeName = computed(() => (props.state.intake || '').replace(/^\//, ''))
 const ready = computed(() => documents.value.filter((d) => d.filing?.status === 'proposed' && d.filing.action?.state === 'awaiting_approval'
 	&& d.filing.can_decide !== false))
 const waiting = computed(() => documents.value.filter((d) => ['proposed', 'needs_look'].includes(d.filing?.status) && d.filing.action?.state === 'awaiting_approval' && d.filing.can_decide !== false).length)
+// "38 of 50 documents this month": quiet, and prominent from 80% (0024 §7, #9).
+const usage = computed(() => {
+	const a = allowance.value
+	if (!a || a.allowance === null || a.allowance === undefined) return null
+	const vars = { used: a.used, allowance: a.allowance }
+	const text = a.resets_at
+		? t('taskpath', '{used} of {allowance} documents this month', vars)
+		: t('taskpath', '{used} of {allowance} trial documents', vars)
+	return { text, near: a.used >= 0.8 * a.allowance, url: a.upgrade_url }
+})
 const isToday = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString()
 const filedToday = computed(() => filed.value.filter((f) => f.status === 'filed' && isToday(f.filed_at)).length)
 const autoToday = computed(() => filed.value.filter((f) => f.status === 'filed' && f.filed_by_itself && isToday(f.filed_at)).length)
@@ -175,6 +183,7 @@ async function refresh() {
 		documents.value = data.documents
 		filed.value = data.filed
 		offers.value = data.offers
+		allowance.value = data.allowance || null
 		loaded.value = true
 	} catch (error) {
 		showError(error.message)
@@ -257,7 +266,6 @@ onBeforeUnmount(() => clearTimeout(timer))
 .small { font-size: .9em; }
 code { font-size: .9em; }
 .upgrade { text-decoration: underline; }
-.used-up { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--border-radius-large); background: var(--color-warning-hover, var(--color-background-dark)); }
 .inbox__head {
 	display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px;
 	h2 { font-size: 1.6em; margin: 0; }
@@ -274,6 +282,8 @@ code { font-size: .9em; }
 	background: var(--color-background-hover); color: var(--color-text-maxcontrast);
 	b { color: var(--color-main-text); }
 	&--auto b { color: var(--color-primary-element); }
+	&--near { background: var(--color-warning); color: var(--color-warning-text, var(--color-main-text)); }
+	a { color: inherit; text-decoration: underline; margin-inline-start: 4px; }
 }
 .inbox__cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 900px) { .inbox__cols { grid-template-columns: 1fr; } }

@@ -77,14 +77,4 @@ class PaceTest extends TestCase {
 		$this->assertFalse($pace->connectionCheckDue(1000 + 86399));
 		$this->assertTrue($pace->connectionCheckDue(1000 + 86400));
 	}
-	public function testARefusalIsRememberedUntilADocumentIsReadAgain(): void {
-		$pace = $this->pace();
-		$this->assertNull($pace->refusal());
-		$pace->refused('allowance_reached');
-		$this->assertSame('allowance_reached', $pace->refusal());
-		$pace->refused('');
-		$this->assertSame('allowance_reached', $pace->refusal(), 'an empty reason still means refused');
-		$pace->succeeded();
-		$this->assertNull($pace->refusal(), 'read again: the plan allows documents again');
-	}
 }
