@@ -230,6 +230,92 @@ class Access {
 		return null;
 	}
 
+	/**
+	 * Whether this person can see where a filing is going: every folder of the path
+	 * that exists for the filing account exists for them too. A team folder can hide
+	 * a subfolder from some members (ACL); for them even the folder's name stays
+	 * hidden, so the proposal is shown without it (see forViewer()).
+	 */
+	public function seesFolder(string $uid, string $folder): bool {
+		$segments = array_values(array_filter(array_map('trim', explode('/', $folder)), fn ($s) => $s !== ''));
+		$account = $this->connection->filingAccount();
+		if ($segments === [] || !$account || $account === $uid) {
+			return true;
+		}
+		$accountsArchive = $this->nodeFor($account, $this->connection->archiveId());
+		if (!$accountsArchive instanceof Folder) {
+			return true;
+		}
+		$theirs = 0;
+		foreach ($this->nodesFor($uid, $this->connection->archiveId()) as $archive) {
+			if ($archive instanceof Folder) {
+				$theirs = max($theirs, $this->existingDepth($archive, $segments));
+			}
+		}
+		return $this->existingDepth($accountsArchive, $segments) <= $theirs;
+	}
+
+	/**
+	 * A filing as this person may see it: when it's going to a folder hidden from
+	 * them, the folder, the proposed name and the folders to create are left out, and
+	 * destination_hidden says so. They can still see the document itself (it's in
+	 * the intake folder they share), but not the hidden folder's name.
+	 *
+	 * @param array<string, mixed>|null $filing
+	 * @return array<string, mixed>|null
+	 */
+	public function forViewer(string $uid, ?array $filing): ?array {
+		if ($filing === null) {
+			return null;
+		}
+		$folder = (string)($filing['action']['folder'] ?? $filing['proposal']['folder'] ?? '');
+		if ($folder === '' || $this->seesFolder($uid, $folder)) {
+			return $filing;
+		}
+		foreach (['action', 'proposal'] as $part) {
+			if (is_array($filing[$part] ?? null)) {
+				$filing[$part]['folder'] = null;
+				$filing[$part]['name'] = null;
+				if ($part === 'proposal') {
+					$filing[$part]['new_folders'] = [];
+				}
+			}
+		}
+		// Once filed or on its way, the path is the hidden folder's too; an error may name it.
+		$intake = rtrim($this->connection->intakePath(), '/') . '/';
+		if (isset($filing['path']) && !str_starts_with((string)$filing['path'], $intake)) {
+			$filing['path'] = null;
+		}
+		$filing['error'] = null;
+		if (is_array($filing['action'] ?? null)) {
+			$filing['action']['error'] = null;
+		}
+		$filing['destination_hidden'] = true;
+		$filing['can_decide'] = false;
+		return $filing;
+	}
+
+	/**
+	 * Whether this person may see a rule's folder pattern: the folders it names
+	 * before its first placeholder ("Staff/Payslips" of "Staff/Payslips/{year}")
+	 * must not be hidden from them, as for a proposal (seesFolder()).
+	 */
+	public function seesRule(string $uid, string $folderPattern): bool {
+		return $this->seesFolder($uid, self::fixedPart($folderPattern));
+	}
+
+	/** The folders of a pattern before its first placeholder. */
+	public static function fixedPart(string $pattern): string {
+		$fixed = [];
+		foreach (explode('/', $pattern) as $segment) {
+			if (str_contains($segment, '{')) {
+				break;
+			}
+			$fixed[] = $segment;
+		}
+		return implode('/', $fixed);
+	}
+
 	/** Approve, change or skip: read the document, and file it where it's going. */
 	public function canDecide(string $uid, array $filing, ?string $folder = null): bool {
 		return $this->canRead($uid, (int)$filing['file_id'])

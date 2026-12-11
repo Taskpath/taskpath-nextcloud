@@ -49,7 +49,7 @@ class FilingController extends Controller {
 	public function show(string $fileId): DataResponse {
 		return $this->guarded(function () use ($fileId) {
 			$this->ensure($this->access->canRead($this->uid(), (int)$fileId), $this->l->t('You can\'t open this document'));
-			return ['filing' => $this->client->filingForFile($fileId)];
+			return ['filing' => $this->access->forViewer($this->uid(), $this->client->filingForFile($fileId))];
 		});
 	}
 
@@ -91,11 +91,24 @@ class FilingController extends Controller {
 				$folder = $this->access->insideArchive($this->uid(), $folder);
 			}
 			$filing = $this->client->filing($id);
+			// Taskpath found no place for it (no folder at all, not even the
+			// archive itself): a person chooses one first (10 Dec 2026).
+			$unplaced = ($filing['action']['folder'] ?? null) === null;
+			$this->ensure($folder !== null || !$unplaced, $this->l->t('Choose a folder first: Taskpath doesn\'t know where this goes.'));
 			$destination = $folder ?? (string)($filing['action']['folder'] ?? '');
 			if ($this->access->isIntakeDestination($this->uid(), $destination)) {
 				$this->ensure(false, $this->l->t('Documents can\'t be filed into the %1$s folder.', [basename($this->connection->intakePath())]));
 			}
+			// Deleted, or moved out of reach in Files while it waited: say that, not "no access" (F-022).
+			$this->ensure($this->access->canRead($this->uid(), (int)$filing['file_id']), $this->l->t('This document isn\'t in %1$s any more: it was moved or deleted in Files.', [basename($this->connection->intakePath())]));
 			$this->ensure($this->access->canDecide($this->uid(), $filing, $folder));
+			if ($folder === null) {
+				// Approving the proposal as it is: a folder renamed or deleted while it waited
+				// isn't made again; the person chooses where it goes now (F-011).
+				$missing = $this->access->destinationFor($this->uid(), $destination)[1] ?? [];
+				$gone = Filer::unannounced($destination, $missing, (array)($filing['proposal']['new_folders'] ?? []));
+				$this->ensure($gone === null, $this->l->t('The folder %1$s isn\'t in the archive any more. Choose a folder.', [$gone]));
+			}
 			$filing = $this->client->approve($id, $this->person(), $name, $folder);
 			$action = $filing['action'] ?? null;
 			if (($action['state'] ?? null) !== 'executing') {

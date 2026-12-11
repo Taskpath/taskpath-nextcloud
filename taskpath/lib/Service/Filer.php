@@ -46,6 +46,19 @@ class Filer {
 			throw new \RuntimeException('No access to put the document there any more');
 		}
 		[$target, $missing] = $destination;
+		// Only folders Taskpath announced as new may be made without a person choosing the
+		// folder: a folder renamed or deleted while the document waited isn't made again.
+		if (array_key_exists('new_folders', $action)) {
+			$gone = self::unannounced((string)($action['folder'] ?? ''), $missing, (array)$action['new_folders']);
+			if ($gone !== null) {
+				throw new \RuntimeException(sprintf('The folder %s isn\'t in the archive any more. Choose a folder.', $gone));
+			}
+		}
+		foreach ($missing as $segment) {
+			if (preg_match(self::UNSAFE, $segment)) {
+				throw new \RuntimeException('A new folder\'s name can\'t contain \\ / : * ? " < > |');
+			}
+		}
 		foreach ($missing as $segment) {
 			$target = $target->newFolder($segment);
 		}
@@ -101,11 +114,36 @@ class Filer {
 		}
 	}
 
+	/**
+	 * The first folder that would be made although Taskpath didn't announce it as new,
+	 * relative to the archive, or null when every missing folder was announced.
+	 *
+	 * @param string[] $missing the folders of $folder that don't exist, from the top
+	 * @param string[] $announced the proposal's new folders
+	 */
+	public static function unannounced(string $folder, array $missing, array $announced): ?string {
+		$segments = array_values(array_filter(array_map('trim', explode('/', $folder)), fn ($s) => $s !== ''));
+		$existing = array_slice($segments, 0, count($segments) - count($missing));
+		$announced = array_map(fn ($f) => trim((string)$f, '/'), $announced);
+		$missing = array_values($missing);
+		for ($i = 0; $i < count($missing); $i++) {
+			$path = implode('/', array_merge($existing, array_slice($missing, 0, $i + 1)));
+			if (!in_array($path, $announced, true)) {
+				return $path;
+			}
+		}
+		return null;
+	}
+
+	/** Characters a new folder's name can't have (other clients can't sync them); existing folders may. */
+	private const UNSAFE = '#[\\\\/:*?"<>|\x00-\x1f]#';
+
 	/** @return string[] */
 	private function segments(string $folder): array {
 		$segments = array_values(array_filter(array_map('trim', explode('/', $folder)), fn ($s) => $s !== ''));
 		foreach ($segments as $segment) {
-			if ($segment === '.' || $segment === '..' || preg_match('#[\\\\:*?"<>|\x00-\x1f]#', $segment)) {
+			// Path tricks only: an existing folder may have " or : in its name (F-013).
+			if ($segment === '.' || $segment === '..' || preg_match('#[\\\\\x00-\x1f]#', $segment)) {
 				throw new \RuntimeException('That folder is outside the archive');
 			}
 		}

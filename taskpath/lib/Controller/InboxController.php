@@ -9,6 +9,7 @@ use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\ArchiveFinder;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
+use OCA\Taskpath\Service\Pace;
 use OCA\Taskpath\Service\Syncer;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
@@ -47,6 +48,7 @@ class InboxController extends Controller {
 		private IL10N $l,
 		private IGroupManager $groups,
 		private IURLGenerator $urls,
+		private Pace $pace,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -150,6 +152,8 @@ class InboxController extends Controller {
 				if ($filing !== null && in_array($filing['status'], ['proposed', 'needs_look'], true)) {
 					$filing['can_decide'] = $this->access->canDecide($uid, $filing);
 				}
+				// Whatever its state (skipped, failed, undone): a folder hidden from them stays hidden.
+				$filing = $this->access->forViewer($uid, $filing);
 				$documents[] = [
 					'file' => [
 						'id' => $node->getId(),
@@ -159,6 +163,13 @@ class InboxController extends Controller {
 						'url' => $this->urls->linkToRoute('files.View.showFile', ['fileid' => $node->getId()]),
 					],
 					'filing' => $filing,
+					// Taskpath refused this version for good (too large, incomplete): it
+					// won't be read, so the page says so instead of "Being read".
+					'refused' => $filing === null && $this->pace->gaveUp($node->getId(), $node->getEtag()),
+					// Taskpath (or the AI service behind it) answered "later", or couldn't be reached:
+					// the document waits and is sent again by itself, so the page says that instead
+					// of "Being read" (F-023).
+					'later' => $filing === null && ($this->pace->laterCount($node->getId()) > 0 || $this->pace->notBefore() > time()),
 				];
 			}
 			usort($documents, fn ($a, $b) => $b['file']['mtime'] <=> $a['file']['mtime']);
@@ -166,6 +177,7 @@ class InboxController extends Controller {
 			$filed = array_values(array_filter($filings, fn ($f) => $f['status'] === 'filed'
 				|| (($f['proposal']['undone'] ?? 0) > 0)));
 			foreach ($filed as &$item) {
+				$item = $this->access->forViewer($uid, $item) ?? $item;
 				$item['undoable'] = !empty($item['undoable']) && $this->access->canUndo($uid, $item);
 			}
 			unset($item);
