@@ -1,6 +1,13 @@
 OC.L10N.register(
     "taskpath",
     {
+ "the sender": "de afzender",
+ "the year": "het jaar",
+ "the month": "de maand",
+ "the year and month": "jaar en maand",
+ "the date": "de datum",
+ "the number": "het nummer",
+ "the original name": "de oorspronkelijke naam",
  "{person} undid the filing of {file}; it is back in the intake folder": "{person} heeft het archiveren van {file} ongedaan gemaakt; het staat weer in de map om te archiveren",
  "%1$s is ready to file": "%1$s staat klaar om te archiveren",
  "%1$s needs a look before filing": "%1$s moet even bekeken worden voor het archiveren",

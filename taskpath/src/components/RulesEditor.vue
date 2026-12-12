@@ -15,12 +15,14 @@
 				<template v-for="rule in shown" :key="rule.type">
 					<tr :class="{ 'rules__row--default': rule.default }">
 						<th>
-							{{ rule.label }}
+							{{ sentence(rule.label) }}
 							<span v-if="rule.derived" class="muted small">({{ t('taskpath', 'filed with invoices') }})</span>
 							<span v-else-if="rule.default && view.source === 'learned'" class="muted small">({{ t('taskpath', 'not in the archive yet, default') }})</span>
 						</th>
 						<td>
-							<code>{{ rule.folder || '/' }}</code> <span class="muted">·</span> <code>{{ rule.name }}</code>
+							<code class="pattern"><span v-for="(part, i) in parts(rule.pattern.folder, rule.label, '/')" :key="i" :class="{ pattern__word: part.word }">{{ part.text }}</span></code>
+							<span class="muted">·</span>
+							<code class="pattern"><span v-for="(part, i) in parts(rule.pattern.name, rule.label, '')" :key="i" :class="{ pattern__word: part.word }">{{ part.text }}</span></code>
 							<span v-if="rule.set_by" class="set-by" data-testid="set-by">
 								{{ t('taskpath', 'set by {name}, {date}', { name: rule.set_by.name, date: when(rule.set_by.at) }) }}
 							</span>
@@ -54,7 +56,7 @@
 									<code>{{ example(rule).name }}</code>
 								</div>
 								<NcNoteCard v-if="rule.files_itself" type="warning"
-									:text="t('taskpath', '{kind} documents are filed by themselves now. After this change they wait for your approval until they have earned it again.', { kind: rule.label })" />
+									:text="t('taskpath', '{kind} documents are filed by themselves now. After this change they wait for your approval until they have earned it again.', { kind: sentence(rule.label) })" />
 								<NcNoteCard v-if="problems.length" type="error">
 									<ul class="problems"><li v-for="problem in problems" :key="problem">{{ problem }}</li></ul>
 								</NcNoteCard>
@@ -62,7 +64,7 @@
 									<NcButton type="submit" variant="primary" :disabled="busy">{{ t('taskpath', 'Save') }}</NcButton>
 									<NcButton variant="tertiary" :disabled="busy" @click="editing = null">{{ t('taskpath', 'Cancel') }}</NcButton>
 									<NcButton v-if="rule.set_by" variant="tertiary" :disabled="busy" @click="reset(rule)">
-										{{ t('taskpath', 'Back to learned: {folder} · {name}', { folder: rule.learned?.folder || '/', name: rule.learned?.name || '' }) }}
+										{{ t('taskpath', 'Back to learned: {folder} · {name}', { folder: plainText(rule.learned?.folder, rule.label) || '/', name: plainText(rule.learned?.name, rule.label) }) }}
 									</NcButton>
 								</div>
 							</form>
@@ -115,6 +117,16 @@ const WORDS = {
 	reference: () => t('taskpath', 'number'),
 	original: () => t('taskpath', 'original name'),
 }
+// The same building blocks in plain words, for reading a rule (not for typing one).
+const PLAIN = {
+	party: () => t('taskpath', 'the sender'),
+	year: () => t('taskpath', 'the year'),
+	month: () => t('taskpath', 'the month'),
+	'yyyy-mm': () => t('taskpath', 'the year and month'),
+	date: () => t('taskpath', 'the date'),
+	reference: () => t('taskpath', 'the number'),
+	original: () => t('taskpath', 'the original name'),
+}
 const SAMPLE = { party: 'Acme', year: '2026', month: '03', 'yyyy-mm': '2026-03', date: '2026-03-14', reference: 'INV-1042', original: 'scan_0042' }
 
 function blocks(rule) {
@@ -125,6 +137,28 @@ function blocks(rule) {
 // Readable ({jaar}) to stored ({year}); Taskpath keeps the stored form.
 function stored(pattern) {
 	return Object.keys(WORDS).reduce((out, key) => out.split(`{${WORDS[key]()}}`).join(`{${key}}`), pattern.trim())
+}
+
+// A kind's own word in sentence case: "Invoice", "Payslip".
+function sentence(label) {
+	const text = String(label || '')
+	return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// A stored rule ({year}/{party}) as plain words to read, block by block.
+function parts(pattern, label, empty) {
+	const text = String(pattern || '')
+	if (!text) return [{ text: empty, word: false }]
+	return text.split(/(\{[^}]+\})/).filter((piece) => piece !== '').map((piece) => {
+		const key = piece.match(/^\{([^}]+)\}$/)?.[1]
+		if (key === 'label') return { text: label, word: false }
+		return key && PLAIN[key] ? { text: PLAIN[key](), word: true } : { text: piece, word: false }
+	})
+}
+
+// A readable rule ({jaar}) as one line of plain words.
+function plainText(pattern, label) {
+	return parts(stored(String(pattern || '')), label, '').map((part) => part.text).join('')
 }
 
 function readable(pattern, label) {
@@ -238,6 +272,7 @@ onMounted(() => load().catch((e) => { error.value = e.message }))
 	display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;
 	code { font-size: .9em; background: var(--color-main-background); padding: 2px 6px; border-radius: 4px; }
 }
+.pattern__word { font-family: var(--font-face, sans-serif); font-style: italic; }
 .problems { margin: 0; padding-left: 18px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>

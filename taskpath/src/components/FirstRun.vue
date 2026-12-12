@@ -172,7 +172,7 @@ h3 { font-size: 1.15em; margin: 0; }
 	padding: 18px 20px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large);
 	background: var(--color-main-background);
 	&--done { opacity: .7; }
-	&__label { font-size: .85em; font-weight: bold; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-maxcontrast); }
+	&__label { font-size: .9em; font-weight: bold; color: var(--color-text-maxcontrast); }
 }
 .found {
 	display: flex; gap: 12px; align-items: center; padding: 12px; width: 100%;
