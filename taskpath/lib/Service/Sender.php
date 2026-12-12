@@ -84,6 +84,11 @@ class Sender {
 			$this->logger->warning('Taskpath: couldn\'t ask what is waiting, trying again in ' . $wait . ' s: ' . $e->getMessage(), ['app' => 'taskpath']);
 			return 0;
 		}
+		// The plan's documents are used up (the filings list just said so): nothing is
+		// sent, the documents wait in the folder, and the next run asks again (F-026, #9).
+		if ($waiting !== [] && $this->connection->allowanceReached($now)) {
+			return 0;
+		}
 		$sent = 0;
 		$laterInRow = 0;
 		$begun = time();
@@ -124,6 +129,10 @@ class Sender {
 				}
 				if ($code >= 500) {
 					$this->pace->later($fileId, $now);
+				}
+				if ($code === 402 && ($e->data['error'] ?? '') === 'allowance_reached') {
+					// Used up: remembered, so nothing more is sent until the usage says otherwise.
+					$this->connection->rememberAllowance($e->data);
 				}
 				// Refused for the workspace (402), or "later" twice in a row: wait for everything.
 				$wait = $this->pace->failed(time(), $e->retryAfter);

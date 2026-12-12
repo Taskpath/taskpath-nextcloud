@@ -138,6 +138,7 @@ class InboxController extends Controller {
 				$byFile[(string)$filing['file_id']] ??= $filing; // newest first
 			}
 
+			$usedUp = $this->connection->allowanceReached();
 			$documents = [];
 			foreach ($intake->getDirectoryListing() as $node) {
 				if (!$node instanceof File || str_starts_with($node->getName(), '.')) {
@@ -170,6 +171,8 @@ class InboxController extends Controller {
 					// the document waits and is sent again by itself, so the page says that instead
 					// of "Being read" (F-023).
 					'later' => $filing === null && ($this->pace->laterCount($node->getId()) > 0 || $this->pace->notBefore() > time()),
+					// The plan's documents are used up: it waits here, not sent (F-026, #9).
+					'waiting' => $filing === null && $usedUp ? $this->waitingFor($this->connection->allowance() ?? []) : null,
 				];
 			}
 			usort($documents, fn ($a, $b) => $b['file']['mtime'] <=> $a['file']['mtime']);
@@ -195,7 +198,8 @@ class InboxController extends Controller {
 					// Offers are a nicety; the inbox works without them.
 				}
 			}
-			return ['documents' => $documents, 'filed' => array_slice($filed, 0, 20), 'offers' => $offers];
+			return ['documents' => $documents, 'filed' => array_slice($filed, 0, 20), 'offers' => $offers,
+				'allowance' => $this->connection->allowance()];
 		});
 	}
 
@@ -224,6 +228,16 @@ class InboxController extends Controller {
 	private function intake(): Folder {
 		return $this->access->intakeFor($this->uid())
 			?? throw new \RuntimeException('The intake folder is missing or no longer shared with you');
+	}
+
+	/** Why a document waits instead of being read, for its note on the page (#9). */
+	private function waitingFor(array $allowance): array {
+		return [
+			'reason' => $allowance['error'] ?? 'allowance_reached',
+			'plan' => $allowance['plan'] ?? null,
+			'resets_at' => $allowance['resets_at'] ?? null,
+			'upgrade_url' => $allowance['upgrade_url'] ?? $this->connection->upgradeUrl(),
+		];
 	}
 
 	private function uid(): string {

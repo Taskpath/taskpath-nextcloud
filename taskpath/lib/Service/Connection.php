@@ -109,7 +109,7 @@ class Connection {
 		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
 			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url', 'plan',
-			'filing_account_problem', 'filing_account_reported'] as $key) {
+			'filing_account_problem', 'filing_account_reported', 'allowance'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
 		}
 	}
@@ -147,6 +147,39 @@ class Connection {
 	public function planAllows(string $feature): bool {
 		$plan = $this->plan();
 		return $plan === null || in_array($feature, $plan['features'], true);
+	}
+
+	/**
+	 * The workspace's document allowance as Taskpath last reported it, with the
+	 * filings list or a refusal: { plan, used, allowance (null: no limit),
+	 * resets_at, upgrade_url, error }. From app PR #9 (0024 §4, §7).
+	 */
+	public function allowance(): ?array {
+		$stored = json_decode($this->config->getValueString(Application::APP_ID, 'allowance', ''), true);
+		return is_array($stored) ? $stored : null;
+	}
+
+	public function rememberAllowance(array $allowance): void {
+		$keep = array_intersect_key($allowance, array_flip(['plan', 'used', 'allowance', 'resets_at', 'upgrade_url', 'error']));
+		$this->config->setValueString(Application::APP_ID, 'allowance', (string)json_encode($keep));
+	}
+
+	/**
+	 * Used up, as far as this server knows, and not reset since. New documents then
+	 * wait in the intake folder and nothing is sent; the filings list brings the
+	 * usage on every send run and page refresh, so they flow by themselves once the
+	 * period resets or the plan changes (F-026, Joachim 11 Dec 2026).
+	 */
+	public function allowanceReached(?int $now = null): bool {
+		$a = $this->allowance();
+		if ($a === null || !isset($a['allowance'])) {
+			return false;
+		}
+		$reset = isset($a['resets_at']) ? strtotime((string)$a['resets_at']) : false;
+		if ($reset !== false && $reset <= ($now ?? time())) {
+			return false;
+		}
+		return (int)($a['used'] ?? 0) >= (int)$a['allowance'];
 	}
 
 	/** Where to upgrade: the partner's page or Taskpath's pricing, as Taskpath said. */
