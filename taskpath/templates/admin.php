@@ -18,7 +18,7 @@
 	<?php if (!$_['connected']): ?>
 		<div class="taskpath-step">
 			<button id="taskpath-connect" class="primary"><?php p($l->t('Connect to Taskpath')); ?></button>
-			<p class="taskpath-hint"><?php p($l->t('Opens Taskpath, where you sign in or create a free workspace. Takes a minute.')); ?></p>
+			<p class="taskpath-hint"><?php p($l->t('Opens Taskpath, where you sign in or start a trial. Takes a minute.')); ?></p>
 		</div>
 	<?php elseif (!$_['may_choose_archive']): ?>
 		<p><?php p($l->t('Set up by %1$s, the filing account. The filing account and the people who manage this folder can choose another archive folder.', [$_['owner']])); ?></p>

@@ -22,6 +22,8 @@ class Sender {
 	public const SKIP = '/^\.|\.part$|\.tmp$|~$|\.crdownload$/i';
 	/** A run stops starting new documents after this long; the next run goes on. */
 	public const RUN_SECONDS = 240;
+	/** A run started by someone dropping a document, not by the background job: short, the job does the rest. */
+	public const NOW_SECONDS = 30;
 	/** Documents not among the recent filings are looked up one by one, at most this many per run. */
 	private const LOOKUPS = 20;
 	private const LOCK = 'taskpath/send-documents';
@@ -38,8 +40,11 @@ class Sender {
 	) {
 	}
 
-	/** How many documents were sent. */
-	public function run(?int $now = null): int {
+	/**
+	 * How many documents were sent. $seconds bounds how long it goes on starting
+	 * new documents: the background job's full run, or a short one right after a drop.
+	 */
+	public function run(?int $now = null, int $seconds = self::RUN_SECONDS): int {
 		$now ??= time();
 		if (!$this->connection->isReady() || $now < $this->pace->notBefore()) {
 			return 0;
@@ -56,7 +61,7 @@ class Sender {
 		}
 		try {
 			$this->refreshReadUrl($now);
-			return $this->sendWaiting($now);
+			return $this->sendWaiting($now, $seconds);
 		} finally {
 			$this->locks->releaseLock(self::LOCK, ILockingProvider::LOCK_EXCLUSIVE);
 		}
@@ -75,7 +80,7 @@ class Sender {
 		}
 	}
 
-	private function sendWaiting(int $now): int {
+	private function sendWaiting(int $now, int $seconds): int {
 		try {
 			$waiting = $this->waiting($now);
 		} catch (\Exception $e) {
@@ -93,7 +98,7 @@ class Sender {
 		$laterInRow = 0;
 		$begun = time();
 		foreach ($waiting as ['file' => $file, 'status' => $status]) {
-			if (time() - $begun > self::RUN_SECONDS) {
+			if (time() - $begun > $seconds) {
 				break;
 			}
 			$fileId = $file->getId();

@@ -15,6 +15,8 @@ return [
 		['name' => 'rules#change', 'url' => '/api/rules/{type}', 'verb' => 'PATCH'],
 		['name' => 'rules#reset', 'url' => '/api/rules/{type}', 'verb' => 'DELETE'],
 		['name' => 'inbox#upload', 'url' => '/api/inbox/upload', 'verb' => 'POST'],
+		// Send what's waiting now, right after a drop, instead of on the next background run.
+		['name' => 'send#now', 'url' => '/api/send', 'verb' => 'POST'],
 		// Connecting to Taskpath (admin settings).
 		['name' => 'connect#start', 'url' => '/connect/start', 'verb' => 'POST'],
 		// Taskpath sends the browser back here; the path is fixed on Taskpath's side.
