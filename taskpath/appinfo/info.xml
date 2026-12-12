@@ -15,7 +15,7 @@
 **What leaves your Nextcloud:** the documents put in the intake folder (read while this server waits; Taskpath keeps no copy) and the names of folders and files in the archive you choose. Nothing else. Taskpath has no access to your Nextcloud; this app does the filing. Processed in the EU.
 
 Requires a Taskpath workspace: connecting creates one in two steps. Free to start, no card needed.]]></description>
-    <version>0.11.1</version>
+    <version>0.11.2</version>
     <licence>agpl</licence>
     <author homepage="https://taskpath.eu">Taskpath</author>
     <namespace>Taskpath</namespace>
