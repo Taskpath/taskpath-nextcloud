@@ -29,6 +29,8 @@ export const api = {
 		form.append('file', file)
 		return call('post', '/api/inbox/upload', form)
 	},
+	// Send what's waiting now instead of on the next background run.
+	sendNow: () => call('post', '/api/send'),
 	startConnect: () => call('post', '/connect/start'),
 	setup: (archive) => call('post', '/connect/setup', { archive }),
 	approve: (id, edits = {}) => call('post', `/filing/${id}/approve`, edits),

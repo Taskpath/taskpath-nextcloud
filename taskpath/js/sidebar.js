@@ -10,6 +10,61 @@
 	const intake = window.OCP.InitialState.loadState('taskpath', 'intake', null)
 	if (!intake) return
 
+	// A document dropped in the intake folder from Files goes to Taskpath now,
+	// not on the next background run (which can be minutes away). One request at
+	// a time; a drop while one runs asks once more when it's done.
+	let sending = false
+	let again = false
+	const trim = (path) => '/' + String(path || '').replace(/^\/+|\/+$/g, '')
+	const sendNow = () => {
+		if (sending) { again = true; return }
+		sending = true
+		fetch(url('/api/send'), { method: 'POST', headers: { requesttoken: window.OC.requestToken } })
+			.catch(() => {})
+			.finally(() => {
+				sending = false
+				if (again) { again = false; sendNow() }
+			})
+	}
+	window._nc_event_bus?.subscribe('files:node:created', (node) => {
+		if (!node || node.type === 'folder' || trim(node.dirname) !== trim(intake.path)) return
+		sendNow()
+	})
+	// Files' own upload doesn't announce itself on the event bus (Nextcloud 35), so
+	// watch for a finished upload into the intake folder: a PUT of the file, or the
+	// MOVE that completes a chunked upload, both through WebDAV.
+	const uid = window.OC.getCurrentUser?.()?.uid
+	const intakeDav = uid ? `/remote.php/dav/files/${uid}${trim(intake.path)}/` : null
+	const intoIntake = (where) => {
+		if (!intakeDav || !where) return false
+		try {
+			return decodeURIComponent(new URL(where, window.location.href).pathname).includes(intakeDav)
+		} catch (e) {
+			return false
+		}
+	}
+	const XHR = window.XMLHttpRequest?.prototype
+	if (XHR && intakeDav) {
+		const open = XHR.open
+		const setHeader = XHR.setRequestHeader
+		XHR.open = function (method, where, ...rest) {
+			this._taskpath = { method: String(method).toUpperCase(), where }
+			return open.call(this, method, where, ...rest)
+		}
+		XHR.setRequestHeader = function (name, value) {
+			if (this._taskpath && String(name).toLowerCase() === 'destination') this._taskpath.destination = value
+			return setHeader.call(this, name, value)
+		}
+		const send = XHR.send
+		XHR.send = function (...args) {
+			const info = this._taskpath
+			if (info && ((info.method === 'PUT' && intoIntake(info.where)) || (info.method === 'MOVE' && intoIntake(info.destination)))) {
+				this.addEventListener('load', () => { if (this.status >= 200 && this.status < 300) sendNow() })
+			}
+			return send.apply(this, args)
+		}
+	}
+
 	const REASONS = {
 		no_text: () => t('There was no text to read in it.'),
 		ai_unavailable: () => t('Taskpath couldn\'t read it just now: the AI service didn\'t answer. Try again later.'),

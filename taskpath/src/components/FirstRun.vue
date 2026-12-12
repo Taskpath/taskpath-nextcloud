@@ -10,7 +10,7 @@
 			<h3>{{ state.connected ? t('taskpath', 'Connected to {workspace}', { workspace: state.workspace }) : t('taskpath', 'Connect') }}</h3>
 			<template v-if="!state.connected">
 				<template v-if="state.is_admin">
-					<p>{{ t('taskpath', 'Opens Taskpath, where you sign in or create a free workspace. Then you come straight back here.') }}</p>
+					<p>{{ t('taskpath', 'Opens Taskpath, where you sign in or start a trial. Then you come straight back here.') }}</p>
 					<NcButton variant="primary" :disabled="connecting" @click="connect">
 						{{ t('taskpath', 'Connect to Taskpath') }}
 					</NcButton>

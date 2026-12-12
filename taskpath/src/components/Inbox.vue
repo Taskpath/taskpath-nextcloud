@@ -185,6 +185,7 @@ async function refresh() {
 		offers.value = data.offers
 		allowance.value = data.allowance || null
 		loaded.value = true
+		sendWaiting()
 	} catch (error) {
 		showError(error.message)
 	} finally {
@@ -192,11 +193,25 @@ async function refresh() {
 	}
 }
 
-// Quick while something is being filed, calmer otherwise. A document without a
-// filing waits for the background job (up to a few minutes), so it doesn't count.
+// A document without a filing hasn't gone to Taskpath yet. Instead of waiting
+// for the background job (up to a few minutes), ask for it to be sent now; at
+// most every 20 seconds, and never while a send is still running.
+let sending = null
+let lastSend = 0
+function sendWaiting() {
+	const waiting = documents.value.some((d) => !d.filing)
+	// Used up: nothing is sent until the usage says so (#9), so don't ask.
+	const a = allowance.value
+	const usedUp = typeof a?.allowance === 'number' && a.used >= a.allowance
+	if (!waiting || usedUp || sending || Date.now() - lastSend < 20000) return
+	lastSend = Date.now()
+	sending = api.sendNow().catch(() => {}).finally(() => { sending = null; refresh() })
+}
+
+// Quick while something is being sent or filed, calmer otherwise.
 function schedule() {
 	clearTimeout(timer)
-	const busy = documents.value.some((d) => ['pending', 'processing'].includes(d.filing?.status)
+	const busy = sending !== null || documents.value.some((d) => ['pending', 'processing'].includes(d.filing?.status)
 		|| ['approved', 'executing'].includes(d.filing?.action?.state))
 	timer = setTimeout(refresh, busy ? 2000 : 8000)
 }
@@ -206,6 +221,7 @@ async function send(files) {
 	for (const file of Array.from(files || [])) {
 		try { await api.upload(file) } catch (error) { showError(error.message) }
 	}
+	lastSend = 0
 	refresh()
 }
 
