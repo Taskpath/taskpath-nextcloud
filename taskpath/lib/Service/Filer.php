@@ -59,12 +59,16 @@ class Filer {
 				throw new \RuntimeException('A new folder\'s name can\'t contain \\ / : * ? " < > |');
 			}
 		}
+		$made = [];
 		foreach ($missing as $segment) {
 			$target = $target->newFolder($segment);
+			$made[] = $target->getId();
 		}
 
 		$name = $this->freeName($target, $this->cleanName((string)$action['name']));
 		$moved = $file->move($target->getPath() . '/' . $name);
+		// Undo removes them again while they're empty.
+		$this->connection->rememberMadeFolders($moved->getId(), $made);
 		$this->marker->clear((string)$moved->getId());
 		$path = $this->access->recordedPath($moved->getId(), $decider) ?? $moved->getName();
 		$this->publish(!empty($action['by_itself']) ? 'filed_itself' : 'filed', $moved->getId(), $moved->getName(), $path,
@@ -75,7 +79,8 @@ class Filer {
 	/**
 	 * Undo: moves a filed document back into the intake folder under its original
 	 * name, as the person undoing it. Only for a file that is still under the
-	 * archive folder.
+	 * archive folder. Folders the filing made are removed again if they're empty
+	 * now; a folder that was there before, or holds anything, stays.
 	 */
 	public function returnToIntake(int $fileId, string $originalName, string $person, string $decider): string {
 		$archivePath = $this->connection->archivePath();
@@ -93,10 +98,35 @@ class Filer {
 			throw new \RuntimeException('No access to put the document back in the intake folder');
 		}
 		self::$returning[$fileId] = true;
+		$from = $file->getParent();
 		$moved = $file->move($intake->getPath() . '/' . $this->freeName($intake, $this->cleanName($originalName)));
+		$this->removeMadeFolders($from, $this->connection->madeFolders($fileId));
+		$this->connection->rememberMadeFolders($fileId, []);
 		$path = $this->access->recordedPath($moved->getId(), $decider) ?? $moved->getName();
 		$this->publish('undone', $moved->getId(), $moved->getName(), $path, $this->connection->intakePath(), $person);
 		return $path;
+	}
+
+	/**
+	 * From the folder the document left, upwards: removes each folder the filing
+	 * made while it's empty. Stops at the first folder it didn't make, or that
+	 * holds anything. A folder left behind is harmless, so failing here doesn't
+	 * fail the Undo.
+	 *
+	 * @param int[] $made
+	 */
+	private function removeMadeFolders(Folder $folder, array $made): void {
+		try {
+			$archiveId = $this->connection->archiveId();
+			while (in_array($folder->getId(), $made, true) && $folder->getId() !== $archiveId
+				&& $folder->getDirectoryListing() === [] && $folder->isDeletable()) {
+				$parent = $folder->getParent();
+				$folder->delete();
+				$folder = $parent;
+			}
+		} catch (\Exception) {
+			// Leave it: an empty folder does no harm.
+		}
 	}
 
 	private function publish(string $subject, int $fileId, string $name, string $path, string $folder, string $person): void {
