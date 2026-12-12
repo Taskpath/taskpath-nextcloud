@@ -3,15 +3,16 @@
 		<p v-if="!view" class="muted busy"><NcLoadingIcon :size="16" /> {{ t('taskpath', 'Loading…') }}</p>
 		<p v-else-if="view.source === 'learning'" class="muted busy"><NcLoadingIcon :size="16" /> {{ t('taskpath', 'Learning…') }}</p>
 		<template v-else>
-			<p class="muted">
+			<p v-if="!learnedOnly || changeHint" class="muted">
 				<template v-if="!learnedOnly">
 					{{ view.source === 'learned'
 						? t('taskpath', 'From the folder and file names in the archive, Taskpath worked out where each kind of document goes and how it\'s named.')
 						: t('taskpath', 'There wasn\'t enough in the archive yet to learn from, so Taskpath uses these defaults.') }}
 				</template>
-				<template v-if="mayEdit">{{ ' ' + t('taskpath', 'Change any of them; learning again never overwrites what you set.') }}</template>
+				<template v-if="changeHint">{{ ' ' + t('taskpath', 'Change any of them; learning again never overwrites what you set.') }}</template>
 			</p>
-			<table class="rules">
+			<p v-if="!shown.length" class="muted" data-testid="rules-none">{{ t('taskpath', 'Nothing learned from the archive yet. Taskpath uses its defaults until it has.') }}</p>
+			<table v-else class="rules">
 				<template v-for="rule in shown" :key="rule.type">
 					<tr :class="{ 'rules__row--default': rule.default }">
 						<th>
@@ -105,7 +106,11 @@ const error = ref('')
 const busy = ref(false)
 
 const mayEdit = computed(() => !!view.value?.may_edit)
-const shown = computed(() => (view.value?.rules || []).filter((rule) => !props.learnedOnly || !rule.default || rule.set_by))
+// "Change any of them": not over an empty list, nor on the first run with only
+// defaults, where the first-run page says so in its own words.
+const changeHint = computed(() => mayEdit.value && shown.value.length > 0 && !(props.learnedOnly && view.value?.source === 'default'))
+// With nothing learned at all (source "default") the defaults are the rules, so they show.
+const shown = computed(() => (view.value?.rules || []).filter((rule) => !props.learnedOnly || view.value.source === 'default' || !rule.default || rule.set_by))
 
 // The building blocks, in the person's language. Typed text stays as it is.
 const WORDS = {

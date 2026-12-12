@@ -57,8 +57,14 @@
 				</NcNoteCard>
 			</template>
 			<template v-else>
-				<h3>{{ t('taskpath', 'This is what Taskpath learned') }}</h3>
-				<p class="muted">{{ t('taskpath', 'From the folder and file names in {archive}, not their contents:', { archive: archive }) }}</p>
+				<template v-if="startsWithDefaults">
+					<h3>{{ t('taskpath', 'How Taskpath will file to start with') }}</h3>
+					<p class="muted">{{ t('taskpath', 'There\'s too little in {archive} to learn from yet, so Taskpath starts with these. It learns again each day as your archive grows, and you can change any of them now.', { archive: archive }) }}</p>
+				</template>
+				<template v-else>
+					<h3>{{ t('taskpath', 'This is what Taskpath learned') }}</h3>
+					<p class="muted">{{ t('taskpath', 'From the folder and file names in {archive}, not their contents:', { archive: archive }) }}</p>
+				</template>
 				<RulesEditor learned-only @loaded="(view) => learned = view" />
 				<p v-if="teamFolder && teamFolder.groups.length" class="muted">
 					{{ t('taskpath', '{intake} is in the team folder {folder}, so everyone in {groups} can drop documents in it and approve where they have access.', { intake: intakeName, folder: teamFolder.name, groups: teamFolder.groups.join(', ') }) }}
@@ -108,6 +114,8 @@ const intake = ref('')
 const sharedWith = ref([])
 const shareYourself = ref(false)
 const teamFolder = ref(null)
+// Too little in the archive to learn from: Taskpath starts with its defaults.
+const startsWithDefaults = computed(() => learned.value?.source === 'default')
 const intakeName = computed(() => intake.value.replace(/^\//, '') || t('taskpath', 'To file'))
 
 async function connect() {
