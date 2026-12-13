@@ -24,6 +24,9 @@ trait AppConfigStub {
 			$this->stored[$key] = $value;
 			return true;
 		});
+		$config->method('deleteKey')->willReturnCallback(function (string $app, string $key): void {
+			unset($this->stored[$key]);
+		});
 		return $config;
 	}
 }

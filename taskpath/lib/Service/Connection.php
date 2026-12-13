@@ -109,9 +109,43 @@ class Connection {
 		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
 			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url', 'plan',
-			'filing_account_problem', 'filing_account_reported', 'allowance'] as $key) {
+			'filing_account_problem', 'filing_account_reported', 'allowance', 'made_folders'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
 		}
+	}
+
+	/** How many filings' new folders are kept for Undo; far more than are undone in time. */
+	private const MADE_FOLDERS_KEPT = 200;
+
+	/**
+	 * The folders a filing made for a document (ids, from the top), so Undo can
+	 * remove them again while they're empty. No folders forgets the document.
+	 *
+	 * @param int[] $folderIds
+	 */
+	public function rememberMadeFolders(int $fileId, array $folderIds): void {
+		$all = $this->allMadeFolders();
+		unset($all[(string)$fileId]);
+		if ($folderIds !== []) {
+			$all[(string)$fileId] = array_values(array_map('intval', $folderIds));
+		}
+		$all = array_slice($all, -self::MADE_FOLDERS_KEPT, null, true);
+		if ($all === []) {
+			$this->config->deleteKey(Application::APP_ID, 'made_folders');
+		} else {
+			$this->config->setValueString(Application::APP_ID, 'made_folders', (string)json_encode((object)$all));
+		}
+	}
+
+	/** @return int[] the folders the last filing of this document made, from the top */
+	public function madeFolders(int $fileId): array {
+		return array_values(array_map('intval', (array)($this->allMadeFolders()[(string)$fileId] ?? [])));
+	}
+
+	/** @return array<string, mixed> */
+	private function allMadeFolders(): array {
+		$stored = json_decode($this->config->getValueString(Application::APP_ID, 'made_folders', ''), true);
+		return is_array($stored) ? $stored : [];
 	}
 
 	/**
