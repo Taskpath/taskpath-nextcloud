@@ -1,0 +1,56 @@
+### occ user:disable bob
+{"at":"2026-12-23T17:43:29.042Z","event":"OCP\\User\\Events\\UserChangedEvent","getUser":{"uid":"bob","enabled":false,"display_name":"bob probe"},"getFeature":"enabled","getValue":false,"getOldValue":true,"sapi":"cli"}
+### occ user:enable bob
+{"at":"2026-12-23T17:43:30.360Z","event":"OCP\\User\\Events\\UserChangedEvent","getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"getFeature":"enabled","getValue":true,"getOldValue":false,"sapi":"cli"}
+### OCS as admin: PUT users/bob/disable
+200
+{"at":"2026-12-23T17:43:31.772Z","event":"OCP\\User\\Events\\UserChangedEvent","getUser":{"uid":"bob","enabled":false,"display_name":"bob probe"},"getFeature":"enabled","getValue":false,"getOldValue":true,"sapi":"apache2handler"}
+### OCS as admin: PUT users/bob/enable
+200
+{"at":"2026-12-23T17:43:33.173Z","event":"OCP\\User\\Events\\UserChangedEvent","getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"getFeature":"enabled","getValue":true,"getOldValue":false,"sapi":"apache2handler"}
+### occ group:removeuser staff bob
+{"at":"2026-12-23T17:43:34.458Z","event":"OCP\\Group\\Events\\BeforeUserRemovedEvent","getGroup":{"gid":"staff"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"cli"}
+{"at":"2026-12-23T17:43:34.486Z","event":"OCP\\Group\\Events\\UserRemovedEvent","getGroup":{"gid":"staff"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"cli"}
+### OCS as admin: DELETE users/bob/groups
+200
+{"at":"2026-12-23T17:43:35.872Z","event":"OCP\\Group\\Events\\BeforeUserRemovedEvent","getGroup":{"gid":"staff"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"apache2handler"}
+### occ group:adduser staff bob
+{"at":"2026-12-23T17:43:37.136Z","event":"OCP\\Group\\Events\\UserAddedEvent","getGroup":{"gid":"staff"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"cli"}
+### OCS as admin: DELETE users/bob/groups
+200
+{"at":"2026-12-23T17:43:38.510Z","event":"OCP\\Group\\Events\\BeforeUserRemovedEvent","getGroup":{"gid":"staff"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"apache2handler"}
+{"at":"2026-12-23T17:43:38.526Z","event":"OCP\\Group\\Events\\UserRemovedEvent","getGroup":{"gid":"staff"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"apache2handler"}
+### occ group:removeuser admin carol
+{"at":"2026-12-23T17:43:39.791Z","event":"OCP\\Group\\Events\\BeforeUserRemovedEvent","getGroup":{"gid":"admin"},"getUser":{"uid":"carol","enabled":true,"display_name":"carol probe"},"sapi":"cli"}
+{"at":"2026-12-23T17:43:39.820Z","event":"OCP\\Group\\Events\\UserRemovedEvent","getGroup":{"gid":"admin"},"getUser":{"uid":"carol","enabled":true,"display_name":"carol probe"},"sapi":"cli"}
+### occ group:adduser admin carol
+{"at":"2026-12-23T17:43:41.130Z","event":"OCP\\Group\\Events\\UserAddedEvent","getGroup":{"gid":"admin"},"getUser":{"uid":"carol","enabled":true,"display_name":"carol probe"},"sapi":"cli"}
+### OCS as admin: DELETE users/carol/groups
+200
+{"at":"2026-12-23T17:43:42.508Z","event":"OCP\\Group\\Events\\BeforeUserRemovedEvent","getGroup":{"gid":"admin"},"getUser":{"uid":"carol","enabled":true,"display_name":"carol probe"},"sapi":"apache2handler"}
+{"at":"2026-12-23T17:43:42.519Z","event":"OCP\\Group\\Events\\UserRemovedEvent","getGroup":{"gid":"admin"},"getUser":{"uid":"carol","enabled":true,"display_name":"carol probe"},"sapi":"apache2handler"}
+### occ group:adduser admin carol
+{"at":"2026-12-23T17:43:43.822Z","event":"OCP\\Group\\Events\\UserAddedEvent","getGroup":{"gid":"admin"},"getUser":{"uid":"carol","enabled":true,"display_name":"carol probe"},"sapi":"cli"}
+### occ app:enable taskpath -g staff
+{"at":"2026-12-23T17:43:45.105Z","event":"OCP\\App\\Events\\AppEnableEvent","getAppId":"taskpath","getGroupIds":["staff"],"sapi":"cli"}
+{"at":"2026-12-23T17:43:45.107Z","event":"OCP\\App\\Events\\AppEnableEvent","getAppId":"taskpath","getGroupIds":["staff"],"sapi":"cli"}
+### occ app:enable taskpath
+{"at":"2026-12-23T17:43:46.387Z","event":"OCP\\App\\Events\\AppEnableEvent","getAppId":"taskpath","getGroupIds":[],"sapi":"cli"}
+{"at":"2026-12-23T17:43:46.389Z","event":"OCP\\App\\Events\\AppEnableEvent","getAppId":"taskpath","getGroupIds":[],"sapi":"cli"}
+### occ user:delete dave
+{"at":"2026-12-23T17:43:47.675Z","event":"OCP\\User\\Events\\BeforeUserDeletedEvent","getUser":{"uid":"dave","enabled":true,"display_name":"dave"},"sapi":"cli"}
+{"at":"2026-12-23T17:43:47.718Z","event":"OCP\\User\\Events\\UserDeletedEvent","getUser":{"uid":"dave","enabled":true,"display_name":"dave"},"getUid":"dave","sapi":"cli"}
+### OCS as admin: DELETE users/erin
+200
+{"at":"2026-12-23T17:43:50.059Z","event":"OCP\\User\\Events\\BeforeUserDeletedEvent","getUser":{"uid":"erin","enabled":true,"display_name":"erin"},"sapi":"apache2handler"}
+{"at":"2026-12-23T17:43:50.087Z","event":"OCP\\User\\Events\\UserDeletedEvent","getUser":{"uid":"erin","enabled":true,"display_name":"erin"},"getUid":"erin","sapi":"apache2handler"}
+### occ group:add temp
+### occ group:adduser temp bob
+{"at":"2026-12-23T17:43:52.673Z","event":"OCP\\Group\\Events\\UserAddedEvent","getGroup":{"gid":"temp"},"getUser":{"uid":"bob","enabled":true,"display_name":"bob probe"},"sapi":"cli"}
+### occ group:delete temp
+{"at":"2026-12-23T17:43:53.955Z","event":"OCP\\Group\\Events\\BeforeGroupDeletedEvent","getGroup":{"gid":"temp"},"sapi":"cli"}
+{"at":"2026-12-23T17:43:53.982Z","event":"OCP\\Group\\Events\\GroupDeletedEvent","getGroup":{"gid":"temp"},"sapi":"cli"}
+### occ app:disable taskpath
+{"at":"2026-12-23T18:22:56.467Z","event":"OCP\\App\\Events\\AppDisableEvent","getAppId":"taskpath","sapi":"cli"}
+### occ app:enable taskpath (after disable)
+{"at":"2026-12-23T18:22:57.747Z","event":"OCP\\App\\Events\\AppEnableEvent","getAppId":"taskpath","getGroupIds":[],"sapi":"cli"}

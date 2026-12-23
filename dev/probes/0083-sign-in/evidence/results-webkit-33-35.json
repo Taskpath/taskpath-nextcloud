@@ -1,0 +1,652 @@
+[
+ {
+  "browser": "webkit",
+  "browser_version": "27.2",
+  "nextcloud": "33",
+  "attempts": [
+   {
+    "label": "B fetch then submit to _blank",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "62c952ddb332",
+     "s_none": "62c952ddb332",
+     "s_unset": "62c952ddb332"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "62c952ddb332",
+     "s_none": "62c952ddb332",
+     "s_strict": "62c952ddb332",
+     "s_unset": "62c952ddb332"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\n"
+   },
+   {
+    "label": "C open tab on click, fetch, submit into it",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "eaf5a54130a1",
+     "s_none": "eaf5a54130a1",
+     "s_unset": "eaf5a54130a1"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "eaf5a54130a1",
+     "s_none": "eaf5a54130a1",
+     "s_strict": "eaf5a54130a1",
+     "s_unset": "eaf5a54130a1"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=default",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "51897d5627ac",
+     "s_none": "51897d5627ac",
+     "s_unset": "51897d5627ac"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "51897d5627ac",
+     "s_none": "51897d5627ac",
+     "s_strict": "51897d5627ac",
+     "s_unset": "51897d5627ac"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "e98b4e352b6f",
+     "s_none": "e98b4e352b6f",
+     "s_unset": "e98b4e352b6f"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "e98b4e352b6f",
+     "s_none": "e98b4e352b6f",
+     "s_strict": "e98b4e352b6f",
+     "s_unset": "e98b4e352b6f"
+    },
+    "redeem": {
+     "origin": "https://nc33.test",
+     "referer": "https://nc33.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-strict-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "3b43cfad8984",
+     "s_none": "3b43cfad8984",
+     "s_unset": "3b43cfad8984"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "3b43cfad8984",
+     "s_none": "3b43cfad8984",
+     "s_strict": "3b43cfad8984",
+     "s_unset": "3b43cfad8984"
+    },
+    "redeem": {
+     "origin": "https://nc33.test",
+     "referer": "https://nc33.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-no-referrer",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "1c2372ff9c8d",
+     "s_none": "1c2372ff9c8d",
+     "s_unset": "1c2372ff9c8d"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "1c2372ff9c8d",
+     "s_none": "1c2372ff9c8d",
+     "s_strict": "1c2372ff9c8d",
+     "s_unset": "1c2372ff9c8d"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=header-strict-origin-when-cross-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "420555179b69",
+     "s_none": "420555179b69",
+     "s_unset": "420555179b69"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "420555179b69",
+     "s_none": "420555179b69",
+     "s_strict": "420555179b69",
+     "s_unset": "420555179b69"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=no-form-action",
+    "popup_opened": true,
+    "landed": false,
+    "final_url": "https://nc33.test/apps/taskpath/open",
+    "error": "page.waitForURL: Timeout 10000ms exceeded.",
+    "console": [
+     "popup: Refused to load https://taskpath.test/nextcloud/sign_in because it does not appear in the form-action directive of the Content Security Policy."
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "B with a 6 s mint",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "643a3fa4c067",
+     "s_none": "643a3fa4c067",
+     "s_unset": "643a3fa4c067"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "643a3fa4c067",
+     "s_none": "643a3fa4c067",
+     "s_strict": "643a3fa4c067",
+     "s_unset": "643a3fa4c067"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+   }
+  ],
+  "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+ },
+ {
+  "browser": "webkit",
+  "browser_version": "27.2",
+  "nextcloud": "35",
+  "attempts": [
+   {
+    "label": "B fetch then submit to _blank",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "c995faa4c741",
+     "s_none": "c995faa4c741",
+     "s_unset": "c995faa4c741"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "c995faa4c741",
+     "s_none": "c995faa4c741",
+     "s_strict": "c995faa4c741",
+     "s_unset": "c995faa4c741"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\n"
+   },
+   {
+    "label": "C open tab on click, fetch, submit into it",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "4e4b08b7164e",
+     "s_none": "4e4b08b7164e",
+     "s_unset": "4e4b08b7164e"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "4e4b08b7164e",
+     "s_none": "4e4b08b7164e",
+     "s_strict": "4e4b08b7164e",
+     "s_unset": "4e4b08b7164e"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=default",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "8d400b459f48",
+     "s_none": "8d400b459f48",
+     "s_unset": "8d400b459f48"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "8d400b459f48",
+     "s_none": "8d400b459f48",
+     "s_strict": "8d400b459f48",
+     "s_unset": "8d400b459f48"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "d7f4a98c1a59",
+     "s_none": "d7f4a98c1a59",
+     "s_unset": "d7f4a98c1a59"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "d7f4a98c1a59",
+     "s_none": "d7f4a98c1a59",
+     "s_strict": "d7f4a98c1a59",
+     "s_unset": "d7f4a98c1a59"
+    },
+    "redeem": {
+     "origin": "https://nc35.test",
+     "referer": "https://nc35.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-strict-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "ba92efeb046e",
+     "s_none": "ba92efeb046e",
+     "s_unset": "ba92efeb046e"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "ba92efeb046e",
+     "s_none": "ba92efeb046e",
+     "s_strict": "ba92efeb046e",
+     "s_unset": "ba92efeb046e"
+    },
+    "redeem": {
+     "origin": "https://nc35.test",
+     "referer": "https://nc35.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-no-referrer",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "f40b3747ef6a",
+     "s_none": "f40b3747ef6a",
+     "s_unset": "f40b3747ef6a"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "f40b3747ef6a",
+     "s_none": "f40b3747ef6a",
+     "s_strict": "f40b3747ef6a",
+     "s_unset": "f40b3747ef6a"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=header-strict-origin-when-cross-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "3e0cee40208a",
+     "s_none": "3e0cee40208a",
+     "s_unset": "3e0cee40208a"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "3e0cee40208a",
+     "s_none": "3e0cee40208a",
+     "s_strict": "3e0cee40208a",
+     "s_unset": "3e0cee40208a"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=no-form-action",
+    "popup_opened": true,
+    "landed": false,
+    "final_url": "https://nc35.test/apps/taskpath/open",
+    "error": "page.waitForURL: Timeout 10000ms exceeded.",
+    "console": [
+     "popup: Refused to load https://taskpath.test/nextcloud/sign_in because it does not appear in the form-action directive of the Content Security Policy."
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "B with a 6 s mint",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "d23d31c1702b",
+     "s_none": "d23d31c1702b",
+     "s_unset": "d23d31c1702b"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "d23d31c1702b",
+     "s_none": "d23d31c1702b",
+     "s_strict": "d23d31c1702b",
+     "s_unset": "d23d31c1702b"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+   }
+  ],
+  "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+ }
+]

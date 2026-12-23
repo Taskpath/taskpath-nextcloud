@@ -1,0 +1,9 @@
+{
+  "name": "probe-0083-sign-in",
+  "private": true,
+  "type": "module",
+  "description": "Probe for design 0083: sign in to Taskpath through Nextcloud. Local only.",
+  "dependencies": {
+    "playwright": "^1.57.0"
+  }
+}
