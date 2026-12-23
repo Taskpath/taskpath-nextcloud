@@ -229,6 +229,16 @@ OC.L10N.register(
  "{used} of {allowance} trial documents": "{used} van {allowance} documenten in de proefperiode",
  "Taskpath isn't sure yet that this archive keeps a folder per sender for this kind of document. Check the folder, or choose one.": "Taskpath weet nog niet zeker of dit archief een map per afzender heeft voor dit soort document. Controleer de map, of kies er een.",
  "It is addressed to another organisation. Check that it belongs in this archive.": "Het is gericht aan een andere organisatie. Controleer of het in dit archief hoort.",
- "To": "Aan"
+ "To": "Aan",
+ "Pick a spreadsheet": "Kies een spreadsheet",
+ "Which spreadsheet does \"{job}\" add rows to?": "Aan welke spreadsheet voegt \"{job}\" rijen toe?",
+ "Pick": "Kiezen",
+ "\"{job}\" adds its rows to {name} from now on.": "\"{job}\" voegt zijn rijen vanaf nu toe aan {name}.",
+ "Only the people who manage the folder can pick the spreadsheet": "Alleen de mensen die de map beheren kunnen de spreadsheet kiezen",
+ "Pick a spreadsheet you may change": "Kies een spreadsheet die je mag wijzigen",
+ "Pick an .xlsx, .ods or .csv file": "Kies een .xlsx-, .ods- of .csv-bestand",
+ "\"{job}\" adds rows to {path}": "\"{job}\" voegt rijen toe aan {path}",
+ "\"{job}\" has no spreadsheet picked here": "\"{job}\" heeft hier nog geen spreadsheet gekozen",
+ "This file has macros, pivot tables or links to other data, which Taskpath can't keep when it adds a row. Pick a plain spreadsheet.": "Dit bestand heeft macro's, draaitabellen of koppelingen naar andere gegevens, die Taskpath niet kan bewaren als het een rij toevoegt. Kies een gewone spreadsheet."
 },
 "nplurals=2; plural=(n != 1);");

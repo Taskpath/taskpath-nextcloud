@@ -9,6 +9,8 @@ export const api = {
 	changeRule: vi.fn(),
 	resetRule: vi.fn(),
 	learnRules: vi.fn(),
+	spreadsheets: vi.fn(),
+	pickSpreadsheet: vi.fn(),
 }
 
 // English as written, with {placeholders} filled in.

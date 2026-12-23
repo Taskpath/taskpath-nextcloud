@@ -38,6 +38,9 @@ export const api = {
 	undo: (id) => call('post', `/filing/${id}/undo`),
 	grant: (type) => call('post', `/autonomy/${encodeURIComponent(type)}`),
 	decline: (type) => call('post', `/autonomy/${encodeURIComponent(type)}/decline`),
+	// The spreadsheets jobs add rows to (0074).
+	spreadsheets: () => call('get', '/api/spreadsheets'),
+	pickSpreadsheet: (job, service, fileId) => call('post', '/api/spreadsheets', { job, service, fileId }),
 	filingAccount: () => call('get', '/api/filing-account'),
 	changeFilingAccount: (uid) => call('post', '/api/filing-account', { uid }),
 }

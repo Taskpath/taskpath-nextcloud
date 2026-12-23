@@ -109,7 +109,7 @@ class Connection {
 		}
 		foreach (['token', 'workspace', 'workspace_url', 'owner', 'archive_id', 'intake_id', 'archive_path',
 			'intake_path', 'pkce_verifier', 'pkce_state', 'notified', 'droppers', 'read_url', 'plan',
-			'filing_account_problem', 'filing_account_reported', 'allowance', 'made_folders'] as $key) {
+			'filing_account_problem', 'filing_account_reported', 'allowance', 'made_folders', 'picked_files'] as $key) {
 			$this->config->deleteKey(Application::APP_ID, $key);
 		}
 	}
@@ -146,6 +146,27 @@ class Connection {
 	private function allMadeFolders(): array {
 		$stored = json_decode($this->config->getValueString(Application::APP_ID, 'made_folders', ''), true);
 		return is_array($stored) ? $stored : [];
+	}
+
+	/**
+	 * A spreadsheet a person picked here for a job's writes (0074 question 4),
+	 * by job and service. Kept here as well as in Taskpath: the app writes only
+	 * into a file picked on this page, whatever it is handed.
+	 */
+	public function rememberPickedFile(string $job, string $service, int $fileId): void {
+		$all = $this->pickedFiles();
+		$all[$job . ':' . $service] = $fileId;
+		$this->config->setValueString(Application::APP_ID, 'picked_files', (string)json_encode((object)$all));
+	}
+
+	/** @return array<string, int> "job:service" => file id */
+	public function pickedFiles(): array {
+		$stored = json_decode($this->config->getValueString(Application::APP_ID, 'picked_files', ''), true);
+		return is_array($stored) ? array_map('intval', $stored) : [];
+	}
+
+	public function isPickedFile(int $fileId): bool {
+		return $fileId > 0 && in_array($fileId, $this->pickedFiles(), true);
 	}
 
 	/**

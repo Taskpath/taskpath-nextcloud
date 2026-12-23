@@ -22,7 +22,20 @@ rm -rf "$STAGE" && mkdir -p "$STAGE/taskpath"
 for part in appinfo css img js l10n lib templates; do
   cp -R "taskpath/$part" "$STAGE/taskpath/"
 done
-cp COPYING "$STAGE/taskpath/"
+cp COPYING taskpath/CHANGELOG.md "$STAGE/taskpath/"
+
+# The PHP libraries an install needs (PhpSpreadsheet, 0074), without the dev tools,
+# from composer.lock. With composer here if there is one, otherwise in Docker.
+echo "Adding the PHP libraries (vendor/)"
+cp taskpath/composer.json taskpath/composer.lock "$STAGE/taskpath/"
+if command -v composer >/dev/null 2>&1; then
+  (cd "$STAGE/taskpath" && composer install --no-dev --classmap-authoritative --no-interaction --no-progress --quiet)
+else
+  docker run --rm -v "$PWD/$STAGE/taskpath":/app -w /app composer:2 \
+    composer install --no-dev --classmap-authoritative --no-interaction --no-progress --quiet --ignore-platform-req=ext-gd
+fi
+rm "$STAGE/taskpath/composer.json" "$STAGE/taskpath/composer.lock"
+test -f "$STAGE/taskpath/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/IOFactory.php" || { echo "vendor/ is missing PhpSpreadsheet"; exit 1; }
 find "$STAGE" \( -name '.DS_Store' -o -name '*.map' \) -delete
 
 if [ -f "$CERT_DIR/taskpath.crt" ] && [ -f "$CERT_DIR/taskpath.key" ]; then
