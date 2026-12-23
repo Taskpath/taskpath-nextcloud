@@ -184,4 +184,66 @@ class SpreadsheetWriterTest extends TestCase {
 		$this->expectExceptionObject(new Refused('broken.xlsx couldn\'t be read as a spreadsheet'));
 		$this->addRow($this->file('broken.xlsx'));
 	}
+
+	/** A workbook with one more part in its zip, as Excel or LibreOffice would write it. */
+	private function withPart(string $kind, string $extension, string $part, string $content = 'x'): string {
+		$path = $this->make($kind, $extension);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		if ($part === 'content.xml') {
+			$content = str_replace('</office:spreadsheet>', $content . '</office:spreadsheet>', (string)$zip->getFromName('content.xml'));
+		}
+		$zip->addFromString($part, $content);
+		$zip->close();
+		return $path;
+	}
+
+	private const UNKEPT = 'Order log.%s has macros, pivot tables or links to other data, which Taskpath can\'t keep when it adds a row. Pick a plain spreadsheet';
+
+	#[RequiresPhpExtension('zip')]
+	public function testAWorkbookWithMacrosPivotTablesOrOutsideDataIsRefusedAndLeftAsItIs(): void {
+		$parts = [['Xlsx', 'xlsx', 'xl/vbaProject.bin', 'x'], ['Xlsx', 'xlsx', 'xl/pivotTables/pivotTable1.xml', '<pivotTableDefinition/>'],
+			['Xlsx', 'xlsx', 'xl/pivotCache/pivotCacheDefinition1.xml', '<x/>'], ['Xlsx', 'xlsx', 'xl/connections.xml', '<connections/>'],
+			['Xlsx', 'xlsx', 'xl/externalLinks/externalLink1.xml', '<x/>'], ['Ods', 'ods', 'Basic/Standard/Module1.xml', '<x/>'],
+			['Ods', 'ods', 'content.xml', '<table:data-pilot-tables><table:data-pilot-table table:name="P"/></table:data-pilot-tables>'],
+			['Ods', 'ods', 'content.xml', '<table:dde-links><table:dde-link/></table:dde-links>']];
+		foreach ($parts as [$kind, $extension, $part, $content]) {
+			$this->saved = null;
+			$this->withPart($kind, $extension, $part, $content);
+			$file = $this->file('Order log.' . $extension);
+			try {
+				$this->addRow($file);
+				$this->fail('expected a refusal for ' . $part);
+			} catch (Refused $e) {
+				$this->assertSame(sprintf(self::UNKEPT, $extension), $e->getMessage(), $part);
+			}
+			$this->assertNull($this->saved, $part);
+			try {
+				$this->writer->check($file);
+				$this->fail('expected the pick to be refused for ' . $part);
+			} catch (Refused $e) {
+				$this->assertSame(sprintf(self::UNKEPT, $extension), $e->getMessage());
+			}
+		}
+	}
+
+	public function testAMacroWorkbookIsRefusedByItsKind(): void {
+		$this->path = $this->dir . '/Order log.xlsm';
+		file_put_contents($this->path, 'x');
+
+		$this->expectExceptionObject(new Refused(sprintf(self::UNKEPT, 'xlsm')));
+		$this->writer->check($this->file('Order log.xlsm'));
+	}
+
+	#[RequiresPhpExtension('zip')]
+	public function testAPlainWorkbookPassesTheCheck(): void {
+		foreach ([['Xlsx', 'xlsx'], ['Ods', 'ods']] as [$kind, $extension]) {
+			$this->make($kind, $extension);
+			$this->writer->check($this->file('Order log.' . $extension));
+		}
+		$this->path = $this->dir . '/orders.csv';
+		file_put_contents($this->path, "Date\n");
+		$this->writer->check($this->file('orders.csv'));
+		$this->addToAssertionCount(1);
+	}
 }

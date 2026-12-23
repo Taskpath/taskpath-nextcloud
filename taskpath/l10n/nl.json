@@ -237,7 +237,8 @@
   "Pick a spreadsheet you may change": "Kies een spreadsheet die je mag wijzigen",
   "Pick an .xlsx, .ods or .csv file": "Kies een .xlsx-, .ods- of .csv-bestand",
   "\"{job}\" adds rows to {path}": "\"{job}\" voegt rijen toe aan {path}",
-  "\"{job}\" has no spreadsheet picked here": "\"{job}\" heeft hier nog geen spreadsheet gekozen"
+  "\"{job}\" has no spreadsheet picked here": "\"{job}\" heeft hier nog geen spreadsheet gekozen",
+  "This file has macros, pivot tables or links to other data, which Taskpath can't keep when it adds a row. Pick a plain spreadsheet.": "Dit bestand heeft macro's, draaitabellen of koppelingen naar andere gegevens, die Taskpath niet kan bewaren als het een rij toevoegt. Kies een gewone spreadsheet."
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

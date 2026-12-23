@@ -69,8 +69,12 @@ class SpreadsheetWriter {
 		$out = $this->tempFile($file->getName());
 		try {
 			$this->copyOut($file, $in);
+			self::refuseUnkeepable($file->getName(), $kind, $in);
 			$reader = $this->reader($kind, $in);
 			$spreadsheet = $reader->load($in);
+			if ($spreadsheet->hasMacros()) {
+				throw new Refused(self::unkeepable($file->getName()));
+			}
 			$result = $change(new Rows($spreadsheet->getSheet(0), $kind === 'Csv'));
 			$this->save($spreadsheet, $kind, $reader, $in, $out);
 			$spreadsheet->disconnectWorksheets();
@@ -101,6 +105,80 @@ class SpreadsheetWriter {
 			@unlink($in);
 			@unlink($out);
 		}
+	}
+
+	/**
+	 * Refuses a workbook this app can't save as it was (picked or written to):
+	 * one with macros, pivot tables or links to outside data, which
+	 * PhpSpreadsheet would drop when it saves the file again.
+	 */
+	public function check(File $file): void {
+		$kind = self::kind($file->getName());
+		if ($kind === null) {
+			self::refuseUnkeepable($file->getName(), null, null);
+			throw new Refused(sprintf('%s isn\'t a spreadsheet this app writes (.xlsx, .ods or .csv)', $file->getName()));
+		}
+		if ($kind === 'Csv') {
+			return;
+		}
+		$in = $this->tempFile($file->getName());
+		try {
+			$this->copyOut($file, $in);
+			self::refuseUnkeepable($file->getName(), $kind, $in);
+		} finally {
+			@unlink($in);
+		}
+	}
+
+	/** What a workbook holds inside its zip that PhpSpreadsheet doesn't keep. */
+	private const UNKEPT = [
+		'Xlsx' => ['#^xl/vbaProject\.bin$#', '#^xl/pivotTables/#', '#^xl/pivotCache/#', '#^xl/connections\.xml$#', '#^xl/externalLinks/#', '#^xl/activeX/#'],
+		'Ods' => ['#^Basic/#', '#^Scripts/#'],
+	];
+
+	/** In an .ods content.xml: pivot tables, links to other files or databases, scripts. */
+	private const UNKEPT_ODS = ['<table:data-pilot-table', '<table:table-source', '<table:dde-link', '<table:database-source', '<office:script '];
+
+	private static function refuseUnkeepable(string $name, ?string $kind, ?string $path): void {
+		if (self::hasMacrosByName($name)) {
+			throw new Refused(self::unkeepable($name));
+		}
+		if ($kind === null || $path === null || !isset(self::UNKEPT[$kind]) || !class_exists(\ZipArchive::class)) {
+			return;
+		}
+		$zip = new \ZipArchive();
+		if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
+			return; // not a zip: the reader says it can't be read
+		}
+		try {
+			for ($i = 0; $i < $zip->numFiles; $i++) {
+				$entry = (string)$zip->getNameIndex($i);
+				foreach (self::UNKEPT[$kind] as $pattern) {
+					if (preg_match($pattern, $entry) === 1) {
+						throw new Refused(self::unkeepable($name));
+					}
+				}
+			}
+			if ($kind === 'Ods') {
+				$content = (string)$zip->getFromName('content.xml');
+				foreach (self::UNKEPT_ODS as $marker) {
+					if (str_contains($content, $marker)) {
+						throw new Refused(self::unkeepable($name));
+					}
+				}
+			}
+		} finally {
+			$zip->close();
+		}
+	}
+
+	/** A workbook kind that carries macros (or may): .xlsm, .xltm, .xlsb, .xls. */
+	public static function hasMacrosByName(string $name): bool {
+		return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['xlsm', 'xltm', 'xlsb', 'xls'], true);
+	}
+
+	private static function unkeepable(string $name): string {
+		return sprintf('%s has macros, pivot tables or links to other data, which Taskpath can\'t keep when it adds a row. Pick a plain spreadsheet', $name);
 	}
 
 	/** Open in an office editor, or locked by someone: a lock from files_lock, when that app is there. */

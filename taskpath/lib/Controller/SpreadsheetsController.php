@@ -8,6 +8,7 @@ use OCA\Taskpath\AppInfo\Application;
 use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
+use OCA\Taskpath\Service\Refused;
 use OCA\Taskpath\Service\SpreadsheetWriter;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Service\TaskpathException;
@@ -35,6 +36,7 @@ class SpreadsheetsController extends Controller {
 		private TaskpathClient $client,
 		private FilingAccount $filingAccount,
 		private Access $access,
+		private SpreadsheetWriter $writer,
 		private IRootFolder $root,
 		private IUserSession $session,
 		private IL10N $l,
@@ -61,8 +63,16 @@ class SpreadsheetsController extends Controller {
 		if ($file === null) {
 			return new DataResponse(['error' => $this->l->t('Pick a spreadsheet you may change')], Http::STATUS_BAD_REQUEST);
 		}
+		// A workbook it couldn't save as it was (macros, pivot tables, links to other data) is refused now, not at the first row.
+		$unkeepable = $this->l->t('This file has macros, pivot tables or links to other data, which Taskpath can\'t keep when it adds a row. Pick a plain spreadsheet.');
 		if (SpreadsheetWriter::kind($file->getName()) === null) {
-			return new DataResponse(['error' => $this->l->t('Pick an .xlsx, .ods or .csv file')], Http::STATUS_BAD_REQUEST);
+			return new DataResponse(['error' => SpreadsheetWriter::hasMacrosByName($file->getName()) ? $unkeepable : $this->l->t('Pick an .xlsx, .ods or .csv file')],
+				Http::STATUS_BAD_REQUEST);
+		}
+		try {
+			$this->writer->check($file);
+		} catch (Refused) {
+			return new DataResponse(['error' => $unkeepable], Http::STATUS_BAD_REQUEST);
 		}
 		return $this->answer(function () use ($uid, $job, $service, $file): void {
 			$path = (string)$this->root->getUserFolder($uid)->getRelativePath($file->getPath());

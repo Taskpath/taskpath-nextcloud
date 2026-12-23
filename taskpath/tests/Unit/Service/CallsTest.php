@@ -235,4 +235,14 @@ class CallsTest extends TestCase {
 
 		$this->assertSame(['ok' => false, 'error' => 'Order log.xlsx couldn\'t be read as a spreadsheet'], $this->onlyReport());
 	}
+
+	public function testAWriteWithoutTheFieldsThatHaveNoValueLeavesThoseCellsEmpty(): void {
+		$sheet = (new Spreadsheet())->getActiveSheet();
+		$sheet->fromArray([['Date', 'Customer', 'Deliver by', 'From']]);
+		$this->writer->method('change')->willReturnCallback(fn (File $file, callable $change) => $change(new Rows($sheet)));
+		$this->call(['values' => ['date' => '21 December 2026', 'customer' => 'Studio Hout']]);
+
+		$this->assertSame(['ok' => true, 'report' => ['row' => 2]], $this->onlyReport());
+		$this->assertSame(['21 December 2026', 'Studio Hout', null, null], $sheet->rangeToArray('A2:D2', null, false, false)[0]);
+	}
 }

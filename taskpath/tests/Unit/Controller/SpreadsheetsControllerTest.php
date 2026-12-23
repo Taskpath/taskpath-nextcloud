@@ -8,6 +8,8 @@ use OCA\Taskpath\Controller\SpreadsheetsController;
 use OCA\Taskpath\Service\Access;
 use OCA\Taskpath\Service\Connection;
 use OCA\Taskpath\Service\FilingAccount;
+use OCA\Taskpath\Service\Refused;
+use OCA\Taskpath\Service\SpreadsheetWriter;
 use OCA\Taskpath\Service\TaskpathClient;
 use OCA\Taskpath\Tests\Unit\Service\AppConfigStub;
 use OCP\AppFramework\Http;
@@ -32,6 +34,7 @@ class SpreadsheetsControllerTest extends TestCase {
 
 	private Connection $connection;
 	private TaskpathClient&MockObject $client;
+	private SpreadsheetWriter&MockObject $writer;
 	private bool $manages = true;
 	/** @var list<\OCP\Files\Node> */
 	private array $seen = [];
@@ -45,6 +48,7 @@ class SpreadsheetsControllerTest extends TestCase {
 		$crypto->method('decrypt')->willReturn('secret');
 		$this->connection = new Connection($this->appConfig($this), $crypto);
 		$this->client = $this->createMock(TaskpathClient::class);
+		$this->writer = $this->createMock(SpreadsheetWriter::class);
 	}
 
 	private function controller(): SpreadsheetsController {
@@ -62,7 +66,7 @@ class SpreadsheetsControllerTest extends TestCase {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 		return new SpreadsheetsController($this->createMock(IRequest::class), $this->connection, $this->client, $account,
-			$this->createMock(Access::class), $root, $session, $l);
+			$this->createMock(Access::class), $this->writer, $root, $session, $l);
 	}
 
 	private function file(string $name, bool $updatable = true): File {
@@ -111,6 +115,19 @@ class SpreadsheetsControllerTest extends TestCase {
 		foreach ([[$this->file('Order log.xlsx', false)], [$this->file('notes.txt')], []] as $seen) {
 			$this->seen = $seen;
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->pick(12, 'nextcloud_files', 4711)->getStatus());
+		}
+		$this->assertFalse($this->connection->isPickedFile(4711));
+	}
+
+	public function testAWorkbookItCantKeepIsRefusedWhenPicked(): void {
+		$this->client->expects($this->never())->method('pickCallFile');
+		$this->writer->method('check')->willThrowException(new Refused('pivot tables'));
+		foreach (['Order log.xlsm', 'Order log.xlsx'] as $name) {
+			$this->seen = [$this->file($name)];
+			$response = $this->controller()->pick(12, 'nextcloud_files', 4711);
+			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+			$this->assertSame('This file has macros, pivot tables or links to other data, which Taskpath can\'t keep when it adds a row. Pick a plain spreadsheet.',
+				$response->getData()['error'], $name);
 		}
 		$this->assertFalse($this->connection->isPickedFile(4711));
 	}

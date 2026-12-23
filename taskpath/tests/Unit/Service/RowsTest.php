@@ -126,4 +126,22 @@ class RowsTest extends TestCase {
 		$this->expectException(Refused::class);
 		(new Rows($this->log()))->clear(1, ['date' => 'Date']);
 	}
+
+	public function testAFieldLeftOutLeavesItsCellEmpty(): void {
+		$sheet = $this->log();
+		$rows = new Rows($sheet);
+		$order = array_diff_key(self::ORDER, ['deliver_by' => true, 'reference' => true]);
+		$row = $rows->add($order);
+
+		$this->assertSame(['21 December 2026', 'Studio Hout', null, '12 x Dune table lamp', null, 'inkoop@studiohout.example', null],
+			$sheet->rangeToArray("A$row:G$row", null, false, false)[0]);
+
+		$rows->clear($row, $order);
+		$this->assertSame(array_fill(0, 7, null), $sheet->rangeToArray("A$row:G$row", null, false, false)[0], 'and its undo holds');
+	}
+
+	public function testASheetWithoutAColumnForALeftOutFieldTakesTheRow(): void {
+		$sheet = $this->sheet([['Date', 'Customer']]);
+		$this->assertSame(2, (new Rows($sheet))->add(['date' => 'today', 'customer' => 'Studio Hout']));
+	}
 }
