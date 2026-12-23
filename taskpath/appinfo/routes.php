@@ -17,6 +17,9 @@ return [
 		['name' => 'inbox#upload', 'url' => '/api/inbox/upload', 'verb' => 'POST'],
 		// Send what's waiting now, right after a drop, instead of on the next background run.
 		['name' => 'send#now', 'url' => '/api/send', 'verb' => 'POST'],
+		// The spreadsheets jobs add rows to, picked here (0074).
+		['name' => 'spreadsheets#list', 'url' => '/api/spreadsheets', 'verb' => 'GET'],
+		['name' => 'spreadsheets#pick', 'url' => '/api/spreadsheets', 'verb' => 'POST'],
 		// Connecting to Taskpath (admin settings).
 		['name' => 'connect#start', 'url' => '/connect/start', 'verb' => 'POST'],
 		// Taskpath sends the browser back here; the path is fixed on Taskpath's side.

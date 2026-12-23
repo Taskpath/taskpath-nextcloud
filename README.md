@@ -62,7 +62,8 @@ CI runs the same on PHP 8.2 and 8.4, plus the page build.
 ## Release
 
 `./dev/release.sh` builds `build/taskpath-<version>.tar.gz` with only what an install
-needs. With the Nextcloud-signed certificate in `~/.nextcloud/certificates/`
+needs, including the PHP libraries in `vendor/` (PhpSpreadsheet, installed from
+`composer.lock` without the dev tools). With the Nextcloud-signed certificate in `~/.nextcloud/certificates/`
 (`taskpath.key`, `taskpath.crt`) it also signs the code and writes the App Store
 signature next to the tarball. `info.xml` must validate against
 https://apps.nextcloud.com/schema/apps/info.xsd (element order matters).

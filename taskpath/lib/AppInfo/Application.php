@@ -24,6 +24,10 @@ class Application extends App implements IBootstrap {
 
 	#[\Override]
 	public function register(IRegistrationContext $context): void {
+		// The libraries the app ships (PhpSpreadsheet, for rows in a spreadsheet, 0074).
+		if (file_exists(__DIR__ . '/../../vendor/autoload.php')) {
+			require_once __DIR__ . '/../../vendor/autoload.php';
+		}
 		// A file uploaded into, or moved into, the intake folder.
 		$context->registerEventListener(NodeCreatedEvent::class, FileArrivedListener::class);
 		$context->registerEventListener(NodeRenamedEvent::class, FileArrivedListener::class);

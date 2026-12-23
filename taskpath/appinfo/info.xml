@@ -10,12 +10,13 @@
 - **Autonomy is earned, per kind of document.** After a run of approvals nobody changed, the archive's owner can let Taskpath file that kind by itself. It still checks each document and asks when anything is unusual; one undo turns it off.
 - **Change what it learned.** For each kind of document, set the folder Taskpath files it in and how it names it, or go back to what it learned. After a change, automatic filing for that kind is earned again.
 - **Team folders, on Business and the trial.** Set Taskpath up inside a team folder: To file sits at its root, and a filing account keeps the filing going when the person who connected leaves.
+- **Rows in a spreadsheet.** A Taskpath job can add a row to a spreadsheet in a folder here, such as an order log: pick the .xlsx, .ods or .csv file on the Taskpath page. The app adds each row as the person who approved it, as text, and never while the file is open for editing. A row can be taken back while nobody has changed it.
 - **Everything is on record.** Who dropped a document, who approved it, and why it was filed by itself, with the checks that passed.
 
-**What leaves your Nextcloud:** the documents put in the intake folder (read while this server waits; Taskpath keeps no copy) and the names of folders and files in the archive you choose. Nothing else. Taskpath has no access to your Nextcloud; this app does the filing. Processed in the EU.
+**What leaves your Nextcloud:** the documents put in the intake folder (read while this server waits; Taskpath keeps no copy) and the names of folders and files in the archive you choose, and the name and path of a spreadsheet you pick for a job. Nothing else. Taskpath has no access to your Nextcloud; this app does the filing. Processed in the EU.
 
 Requires a Taskpath workspace: connecting creates one in two steps. Starts with a trial of 100 documents, no card needed.]]></description>
-    <version>0.11.4</version>
+    <version>0.12.0</version>
     <licence>agpl</licence>
     <author homepage="https://taskpath.eu">Taskpath</author>
     <namespace>Taskpath</namespace>
@@ -40,6 +41,7 @@ Requires a Taskpath workspace: connecting creates one in two steps. Starts with 
         <job>OCA\Taskpath\BackgroundJob\Sync</job>
         <job>OCA\Taskpath\BackgroundJob\Snapshot</job>
         <job>OCA\Taskpath\BackgroundJob\SendDocuments</job>
+        <job>OCA\Taskpath\BackgroundJob\WriteRows</job>
     </background-jobs>
     <settings>
         <admin>OCA\Taskpath\Settings\Admin</admin>

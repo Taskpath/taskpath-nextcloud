@@ -228,7 +228,21 @@
   "{used} of {allowance} trial documents": "{used} van {allowance} documenten in de proefperiode",
   "Taskpath isn't sure yet that this archive keeps a folder per sender for this kind of document. Check the folder, or choose one.": "Taskpath weet nog niet zeker of dit archief een map per afzender heeft voor dit soort document. Controleer de map, of kies er een.",
   "It is addressed to another organisation. Check that it belongs in this archive.": "Het is gericht aan een andere organisatie. Controleer of het in dit archief hoort.",
-  "To": "Aan"
+  "To": "Aan",
+  "Spreadsheets": "Spreadsheets",
+  "These Taskpath jobs add rows to a spreadsheet in a folder here. Each row is added as the person who approved it, and never while the file is open for editing.": "Deze Taskpath-taken voegen rijen toe aan een spreadsheet in een map hier. Elke rij wordt toegevoegd als de persoon die hem goedkeurde, en nooit terwijl het bestand open staat om te bewerken.",
+  "Adds rows to {name}": "Voegt rijen toe aan {name}",
+  "Adds rows to {name}, picked in another Nextcloud. Pick a file here to add the rows here instead.": "Voegt rijen toe aan {name}, gekozen in een andere Nextcloud. Kies hier een bestand om de rijen hier toe te voegen.",
+  "No spreadsheet picked yet. Rows wait until one is.": "Nog geen spreadsheet gekozen. Rijen wachten tot er een is.",
+  "Pick another": "Ander bestand kiezen",
+  "Pick a spreadsheet": "Kies een spreadsheet",
+  "The people who manage this folder pick the spreadsheet.": "De mensen die deze map beheren kiezen de spreadsheet.",
+  "Which spreadsheet does \"{job}\" add rows to?": "Aan welke spreadsheet voegt \"{job}\" rijen toe?",
+  "Pick": "Kiezen",
+  "\"{job}\" adds its rows to {name} from now on.": "\"{job}\" voegt zijn rijen vanaf nu toe aan {name}.",
+  "Only the people who manage the folder can pick the spreadsheet": "Alleen de mensen die de map beheren kunnen de spreadsheet kiezen",
+  "Pick a spreadsheet you may change": "Kies een spreadsheet die je mag wijzigen",
+  "Pick an .xlsx, .ods or .csv file": "Kies een .xlsx-, .ods- of .csv-bestand"
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

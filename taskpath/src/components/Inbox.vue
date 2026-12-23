@@ -91,6 +91,8 @@
 			</section>
 		</div>
 
+		<Spreadsheets />
+
 		<details class="how" data-testid="how-filed">
 			<summary>{{ t('taskpath', 'How documents are filed') }}</summary>
 			<RulesEditor @changed="refresh" />
@@ -111,6 +113,7 @@ import DocumentRow from './DocumentRow.vue'
 import RulesEditor from './RulesEditor.vue'
 import FiledItem from './FiledItem.vue'
 import FilingAccountNotice from './FilingAccountNotice.vue'
+import Spreadsheets from './Spreadsheets.vue'
 import { api } from '../api.js'
 
 /** The filing account was changed here: show the page as it is now. */

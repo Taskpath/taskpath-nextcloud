@@ -181,6 +181,41 @@ class TaskpathClient {
 		return $this->request('POST', '/api/v1/actions/' . $actionId . '/result', ['json' => $body]);
 	}
 
+	/**
+	 * Writes the jobs hand over to this app (0074 §1): approved in Taskpath or
+	 * earned, into a file picked here, not claimed yet.
+	 */
+	public function waitingCalls(): array {
+		return $this->request('GET', '/api/v1/calls')['calls'] ?? [];
+	}
+
+	/** Claims one write; null when it isn't this app's to carry out now (already claimed, or taken back). */
+	public function claimCall(int $id): ?array {
+		try {
+			return $this->request('POST', '/api/v1/calls/' . $id . '/claim');
+		} catch (TaskpathException $e) {
+			if ($e->status === 409 || $e->status === 404) {
+				return null;
+			}
+			throw $e;
+		}
+	}
+
+	/** Done, with what the app wrote (the row); busy (the file is open, try later); or refused, in words. */
+	public function reportCall(int $id, array $result): array {
+		return $this->request('POST', '/api/v1/calls/' . $id . '/result', ['json' => $result]);
+	}
+
+	/** What each job here needs picked on the Taskpath page, and what is picked now. */
+	public function callFiles(): array {
+		return $this->request('GET', '/api/v1/calls/files')['files'] ?? [];
+	}
+
+	/** A person picked the file a job writes to: its id, its name and its path. */
+	public function pickCallFile(int $job, string $service, array $file): array {
+		return $this->request('PATCH', '/api/v1/calls/files', ['json' => ['job' => $job, 'service' => $service, 'file' => $file]]);
+	}
+
 	/** Who is calling, on every request: which app and its version. */
 	public function userAgent(): string {
 		return 'Taskpath-Nextcloud/' . $this->apps->getAppVersion(Application::APP_ID);

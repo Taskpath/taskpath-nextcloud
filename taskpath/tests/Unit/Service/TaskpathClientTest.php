@@ -144,4 +144,26 @@ class TaskpathClientTest extends TestCase {
 			$this->assertSame(['folder' => ['must be inside the archive']], $e->problems);
 		}
 	}
+
+	public function testAWriteIsClaimedThenReportedWithItsRow(): void {
+		$client = $this->client(200, '{"id":7,"operation":"add_row"}');
+		$this->assertSame(['id' => 7, 'operation' => 'add_row'], $client->claimCall(7));
+		$this->assertSame('https://app.taskpath.eu/api/v1/calls/7/claim', $this->posted['url']);
+
+		$client->reportCall(7, ['ok' => true, 'report' => ['row' => 3]]);
+		$this->assertSame('https://app.taskpath.eu/api/v1/calls/7/result', $this->posted['url']);
+		$this->assertSame(['ok' => true, 'report' => ['row' => 3]], $this->posted['options']['json']);
+	}
+
+	public function testAWriteThatIsntThisAppsToClaimNowIsNull(): void {
+		$this->assertNull($this->client(409, '{"error":"not_claimable","state":"executing"}')->claimCall(7));
+		$this->assertNull($this->client(404, '{"error":"not_found"}')->claimCall(7));
+	}
+
+	public function testAPickedSpreadsheetIsSentWithItsJobAndService(): void {
+		$this->client(200, '{"job":12,"here":true}')->pickCallFile(12, 'nextcloud_files', ['id' => '4711', 'name' => 'Order log.xlsx', 'path' => '/Orders/Order log.xlsx']);
+		$this->assertSame('https://app.taskpath.eu/api/v1/calls/files', $this->posted['url']);
+		$this->assertSame(['job' => 12, 'service' => 'nextcloud_files', 'file' => ['id' => '4711', 'name' => 'Order log.xlsx', 'path' => '/Orders/Order log.xlsx']],
+			$this->posted['options']['json']);
+	}
 }
