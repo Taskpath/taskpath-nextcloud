@@ -1,0 +1,614 @@
+[
+ {
+  "browser": "firefox",
+  "browser_version": "162.0.1",
+  "nextcloud": "33",
+  "attempts": [
+   {
+    "label": "B fetch then submit to _blank",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "dd59f439c0b8",
+     "s_none": "dd59f439c0b8",
+     "s_unset": "dd59f439c0b8"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "dd59f439c0b8",
+     "s_strict": "dd59f439c0b8",
+     "s_none": "dd59f439c0b8",
+     "s_unset": "dd59f439c0b8"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\n"
+   },
+   {
+    "label": "C open tab on click, fetch, submit into it",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "a353d929fe28",
+     "s_none": "a353d929fe28",
+     "s_unset": "a353d929fe28"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "a353d929fe28",
+     "s_strict": "a353d929fe28",
+     "s_none": "a353d929fe28",
+     "s_unset": "a353d929fe28"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=default",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "b74aec201051",
+     "s_none": "b74aec201051",
+     "s_unset": "b74aec201051"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "b74aec201051",
+     "s_strict": "b74aec201051",
+     "s_none": "b74aec201051",
+     "s_unset": "b74aec201051"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc33.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "cac9067d71bf",
+     "s_none": "cac9067d71bf",
+     "s_unset": "cac9067d71bf"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "cac9067d71bf",
+     "s_strict": "cac9067d71bf",
+     "s_none": "cac9067d71bf",
+     "s_unset": "cac9067d71bf"
+    },
+    "redeem": {
+     "origin": "https://nc33.test",
+     "referer": "https://nc33.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc33.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-strict-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "a852f1be280c",
+     "s_none": "a852f1be280c",
+     "s_unset": "a852f1be280c"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "a852f1be280c",
+     "s_strict": "a852f1be280c",
+     "s_none": "a852f1be280c",
+     "s_unset": "a852f1be280c"
+    },
+    "redeem": {
+     "origin": "https://nc33.test",
+     "referer": "https://nc33.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc33.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-no-referrer",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "2bb1ef4722b1",
+     "s_none": "2bb1ef4722b1",
+     "s_unset": "2bb1ef4722b1"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "2bb1ef4722b1",
+     "s_strict": "2bb1ef4722b1",
+     "s_none": "2bb1ef4722b1",
+     "s_unset": "2bb1ef4722b1"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc33.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=header-strict-origin-when-cross-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "f0ddb3ea6d1f",
+     "s_none": "f0ddb3ea6d1f",
+     "s_unset": "f0ddb3ea6d1f"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "f0ddb3ea6d1f",
+     "s_strict": "f0ddb3ea6d1f",
+     "s_none": "f0ddb3ea6d1f",
+     "s_unset": "f0ddb3ea6d1f"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc33.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=no-form-action",
+    "popup_opened": true,
+    "landed": false,
+    "final_url": "https://nc33.test/apps/taskpath/open",
+    "error": "page.waitForURL: Timeout 10000ms exceeded.",
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc33.test/apps/taskpath/open\" line: 0}]",
+     "popup: [JavaScript Error: \"Content-Security-Policy: The page\u2019s settings blocked the loading of a resource (form-action) at https://taskpath.test/nextcloud/sign_in because it violates the following directive: \u201cform-action 'self'\u201d\" {file: \"https://nc33.test/apps/taskpath/open\" line: 5}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "B with a 6 s mint",
+    "popup_opened": false,
+    "console": [],
+    "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+   }
+  ],
+  "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+ },
+ {
+  "browser": "firefox",
+  "browser_version": "162.0.1",
+  "nextcloud": "35",
+  "attempts": [
+   {
+    "label": "B fetch then submit to _blank",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "9072335dcd63",
+     "s_none": "9072335dcd63",
+     "s_unset": "9072335dcd63"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "9072335dcd63",
+     "s_strict": "9072335dcd63",
+     "s_none": "9072335dcd63",
+     "s_unset": "9072335dcd63"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\n"
+   },
+   {
+    "label": "C open tab on click, fetch, submit into it",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "601e8a694e08",
+     "s_none": "601e8a694e08",
+     "s_unset": "601e8a694e08"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "601e8a694e08",
+     "s_strict": "601e8a694e08",
+     "s_none": "601e8a694e08",
+     "s_unset": "601e8a694e08"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=default",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "51b304f90c4d",
+     "s_none": "51b304f90c4d",
+     "s_unset": "51b304f90c4d"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "51b304f90c4d",
+     "s_strict": "51b304f90c4d",
+     "s_none": "51b304f90c4d",
+     "s_unset": "51b304f90c4d"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc35.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "a4f07b7c4805",
+     "s_none": "a4f07b7c4805",
+     "s_unset": "a4f07b7c4805"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "a4f07b7c4805",
+     "s_strict": "a4f07b7c4805",
+     "s_none": "a4f07b7c4805",
+     "s_unset": "a4f07b7c4805"
+    },
+    "redeem": {
+     "origin": "https://nc35.test",
+     "referer": "https://nc35.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc35.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-strict-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "c304b2e6a64e",
+     "s_none": "c304b2e6a64e",
+     "s_unset": "c304b2e6a64e"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "c304b2e6a64e",
+     "s_strict": "c304b2e6a64e",
+     "s_none": "c304b2e6a64e",
+     "s_unset": "c304b2e6a64e"
+    },
+    "redeem": {
+     "origin": "https://nc35.test",
+     "referer": "https://nc35.test/",
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc35.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=meta-no-referrer",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "1b40e5295787",
+     "s_none": "1b40e5295787",
+     "s_unset": "1b40e5295787"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "1b40e5295787",
+     "s_strict": "1b40e5295787",
+     "s_none": "1b40e5295787",
+     "s_unset": "1b40e5295787"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc35.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=header-strict-origin-when-cross-origin",
+    "popup_opened": true,
+    "landed": true,
+    "cookies_on_landing": {
+     "s_lax": "60e5c89a4639",
+     "s_none": "60e5c89a4639",
+     "s_unset": "60e5c89a4639"
+    },
+    "cookies_on_next_request": {
+     "s_lax": "60e5c89a4639",
+     "s_strict": "60e5c89a4639",
+     "s_none": "60e5c89a4639",
+     "s_unset": "60e5c89a4639"
+    },
+    "redeem": {
+     "origin": "null",
+     "referer": null,
+     "sec_fetch_site": "cross-site",
+     "cookies_sent_on_post": [
+      "s_none",
+      "s_unset"
+     ],
+     "known_ticket": true,
+     "claims": {
+      "id": "alice",
+      "name": "alice probe",
+      "email": null,
+      "enabled": true,
+      "admin": false,
+      "app_enabled_for_user": true,
+      "groups": [
+       "staff"
+      ]
+     }
+    },
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc35.test/apps/taskpath/open\" line: 0}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "A rp=no-form-action",
+    "popup_opened": true,
+    "landed": false,
+    "final_url": "https://nc35.test/apps/taskpath/open",
+    "error": "page.waitForURL: Timeout 10000ms exceeded.",
+    "console": [
+     "popup: [JavaScript Warning: \"This page is in Quirks Mode. Page layout may be impacted. For Standards Mode use \u201c<!DOCTYPE html>\u201d.\" {file: \"https://nc35.test/apps/taskpath/open\" line: 0}]",
+     "popup: [JavaScript Error: \"Content-Security-Policy: The page\u2019s settings blocked the loading of a resource (form-action) at https://taskpath.test/nextcloud/sign_in because it violates the following directive: \u201cform-action 'self'\u201d\" {file: \"https://nc35.test/apps/taskpath/open\" line: 5}]"
+    ],
+    "probe_log": "B click\nmint 200\nB submitted\nC window opened\nmint 200\nC submitted\n"
+   },
+   {
+    "label": "B with a 6 s mint",
+    "popup_opened": false,
+    "console": [],
+    "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+   }
+  ],
+  "probe_log": "B-slow click\nmint 200\nB-slow submitted\n"
+ }
+]

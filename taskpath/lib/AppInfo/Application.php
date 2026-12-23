@@ -29,6 +29,24 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(NodeRenamedEvent::class, FileArrivedListener::class);
 		$context->registerEventListener(LoadSidebar::class, LoadSidebarListener::class);
 		$context->registerNotifierService(Notifier::class);
+		// PROBE for design 0083: which user events fire, with what payload.
+		foreach ([
+			\OCP\User\Events\UserChangedEvent::class,
+			\OCP\User\Events\BeforeUserDeletedEvent::class,
+			\OCP\User\Events\UserDeletedEvent::class,
+			\OCP\User\Events\UserLoggedOutEvent::class,
+			\OCP\User\Events\BeforeUserLoggedOutEvent::class,
+			\OCP\Group\Events\BeforeUserRemovedEvent::class,
+			\OCP\Group\Events\UserRemovedEvent::class,
+			\OCP\Group\Events\UserAddedEvent::class,
+			\OCP\Group\Events\BeforeGroupDeletedEvent::class,
+			\OCP\Group\Events\GroupDeletedEvent::class,
+			\OCP\Group\Events\SubAdminRemovedEvent::class,
+			\OCP\App\Events\AppEnableEvent::class,
+			\OCP\App\Events\AppDisableEvent::class,
+		] as $event) {
+			$context->registerEventListener($event, \OCA\Taskpath\Probe\UserEventsListener::class);
+		}
 	}
 
 	#[\Override]

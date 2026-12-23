@@ -35,5 +35,9 @@ return [
 		['name' => 'filing#grant', 'url' => '/autonomy/{type}', 'verb' => 'POST'],
 		['name' => 'filing#decline', 'url' => '/autonomy/{type}/decline', 'verb' => 'POST'],
 		['name' => 'filing#revoke', 'url' => '/autonomy/{type}', 'verb' => 'DELETE'],
+		// PROBE for design 0083 (sign in through Nextcloud). Not product code.
+		['name' => 'probe#page', 'url' => '/open', 'verb' => 'GET'],
+		['name' => 'probe#open', 'url' => '/open', 'verb' => 'POST'],
+		['name' => 'probe#whoami', 'url' => '/probe/whoami', 'verb' => 'GET'],
 	],
 ];
