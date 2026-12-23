@@ -31,11 +31,10 @@ describe('Spreadsheets', () => {
 		expect(wrapper.find('[data-testid="spreadsheets"]').exists()).toBe(false)
 	})
 
-	it('says a job waits for a spreadsheet, and lets the people who manage the folder pick one', async () => {
+	it('is one line per job and the picker, for the people who manage the folder', async () => {
 		const wrapper = await page({ jobs: [JOB], may_pick: true })
-		expect(wrapper.text()).toContain('No spreadsheet picked yet. Rows wait until one is.')
-		expect(wrapper.find('button').text()).toBe('Pick a spreadsheet')
-		expect(wrapper.text()).not.toContain('—')
+		expect(wrapper.text()).toBe('"Keep the order log in a Nextcloud spreadsheet" has no spreadsheet picked herePick a spreadsheet')
+		expect(wrapper.findAll('p')).toHaveLength(1)
 	})
 
 	it('opens the file picker for .xlsx, .ods and .csv files, and sends the picked file', async () => {
@@ -57,19 +56,16 @@ describe('Spreadsheets', () => {
 
 		expect(api.pickSpreadsheet).toHaveBeenCalledWith(12, 'nextcloud_files', 4711)
 		expect(showSuccess).toHaveBeenCalledWith('"Keep the order log in a Nextcloud spreadsheet" adds its rows to Order log.xlsx from now on.')
-		expect(wrapper.text()).toContain('Adds rows to Order log.xlsx')
-		expect(wrapper.text()).toContain('/Orders/Order log.xlsx')
-		expect(wrapper.find('button').text()).toBe('Pick another')
+		expect(wrapper.find('p span').text()).toBe('"Keep the order log in a Nextcloud spreadsheet" adds rows to /Orders/Order log.xlsx')
 	})
 
-	it('shows what is picked to everyone else, without a button', async () => {
+	it('shows nothing to someone who can\'t pick', async () => {
 		const wrapper = await page({ jobs: [PICKED], may_pick: false })
-		expect(wrapper.find('button').exists()).toBe(false)
-		expect(wrapper.text()).toContain('The people who manage this folder pick the spreadsheet.')
+		expect(wrapper.find('[data-testid="spreadsheets"]').exists()).toBe(false)
 	})
 
-	it('says when the spreadsheet was picked in another Nextcloud', async () => {
+	it('a file picked in another Nextcloud counts as not picked here', async () => {
 		const wrapper = await page({ jobs: [{ ...PICKED, here: false }], may_pick: true })
-		expect(wrapper.text()).toContain('picked in another Nextcloud. Pick a file here to add the rows here instead.')
+		expect(wrapper.text()).toContain('has no spreadsheet picked here')
 	})
 })

@@ -1,27 +1,12 @@
 <template>
-	<section v-if="jobs.length" class="sheets" data-testid="spreadsheets" :aria-label="t('taskpath', 'Spreadsheets')">
-		<h3>{{ t('taskpath', 'Spreadsheets') }}</h3>
-		<p class="muted">{{ t('taskpath', 'These Taskpath jobs add rows to a spreadsheet in a folder here. Each row is added as the person who approved it, and never while the file is open for editing.') }}</p>
-		<ul>
-			<li v-for="job in jobs" :key="job.job + ':' + job.service" class="sheet" :data-testid="'spreadsheet-' + job.job">
-				<div class="sheet__text">
-					<strong>{{ job.name }}</strong>
-					<span v-if="job.file && job.here">
-						{{ t('taskpath', 'Adds rows to {name}', { name: job.file.name }) }}
-						<span class="muted">{{ job.file.path }}</span>
-					</span>
-					<span v-else-if="job.file" class="muted">
-						{{ t('taskpath', 'Adds rows to {name}, picked in another Nextcloud. Pick a file here to add the rows here instead.', { name: job.file.name }) }}
-					</span>
-					<span v-else class="muted">{{ t('taskpath', 'No spreadsheet picked yet. Rows wait until one is.') }}</span>
-				</div>
-				<NcButton v-if="mayPick" :variant="job.file && job.here ? 'tertiary' : 'primary'" :disabled="busy" @click="choose(job)">
-					{{ job.file && job.here ? t('taskpath', 'Pick another') : t('taskpath', 'Pick a spreadsheet') }}
-				</NcButton>
-			</li>
-		</ul>
-		<p v-if="!mayPick" class="muted small">{{ t('taskpath', 'The people who manage this folder pick the spreadsheet.') }}</p>
-	</section>
+	<div v-if="mayPick && jobs.length" class="sheets" data-testid="spreadsheets">
+		<p v-for="job in jobs" :key="job.job + ':' + job.service" class="sheet" :data-testid="'spreadsheet-' + job.job">
+			<span>{{ picked(job) }}</span>
+			<NcButton variant="tertiary" size="small" :disabled="busy" @click="choose(job)">
+				{{ t('taskpath', 'Pick a spreadsheet') }}
+			</NcButton>
+		</p>
+	</div>
 </template>
 
 <script setup>
@@ -39,6 +24,13 @@ const SPREADSHEETS = [
 ]
 
 const jobs = ref([])
+
+/** The one line: which file the job adds rows to, here. */
+function picked(job) {
+	return job.file && job.here
+		? t('taskpath', '"{job}" adds rows to {path}', { job: job.name, path: job.file.path || job.file.name })
+		: t('taskpath', '"{job}" has no spreadsheet picked here', { job: job.name })
+}
 const mayPick = ref(false)
 const busy = ref(false)
 
@@ -81,16 +73,6 @@ defineExpose({ load, use })
 </script>
 
 <style scoped lang="scss">
-.muted { color: var(--color-text-maxcontrast); }
-.small { font-size: .9em; }
-.sheets {
-	margin-top: 24px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large);
-	h3 { margin: 0 0 4px; font-size: 1.1em; }
-	p { margin: 0 0 8px; }
-	ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-}
-.sheet {
-	display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-	&__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-}
+.sheets { margin-top: 16px; }
+.sheet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 </style>
